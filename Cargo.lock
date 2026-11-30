@@ -9290,6 +9290,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "wordcraft-ai"
+version = "0.18.1"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "ureq",
+ "wordcraft-control-key",
+ "wordcraft-doc",
+ "wordcraft-engine",
+ "wordcraft-secrets",
+]
+
+[[package]]
 name = "wordcraft-cli"
 version = "0.18.1"
 dependencies = [

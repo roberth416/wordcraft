@@ -242,7 +242,8 @@ mod tests {
     #[test]
     fn redact_removes_known_keys_and_key_shaped_words() {
         let key = Secret::new("my-custom-bot-key-0042");
-        let text = "401 from server: key my-custom-bot-key-0042 invalid; header Bearer abcdefghijkl; also sk-proj-ABCDEFGHIJKLMNOP and xai-1234567890abcdef";
+        let text =
+            "401 from server: key my-custom-bot-key-0042 invalid; header Bearer abcdefghijkl; also sk-proj-ABCDEFGHIJKLMNOP and xai-1234567890abcdef";
         let out = redact(text, &[&key]);
         for leaked in ["my-custom-bot-key-0042", "abcdefghijkl", "sk-proj-ABCDEFGHIJKLMNOP", "xai-1234567890abcdef"] {
             assert!(!out.contains(leaked), "{leaked} leaked: {out}");

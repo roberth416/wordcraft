@@ -1,0 +1,22 @@
+[package]
+name = "wordcraft-ai"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "AI providers (Claude, ChatGPT, Grok, Ollama, any OpenAI-compatible endpoint) and AI editing as tracked changes, comments and cited answers (private build)"
+
+[lints]
+workspace = true
+
+[dependencies]
+wordcraft-doc = { workspace = true }
+wordcraft-engine = { workspace = true }
+wordcraft-control-key = { workspace = true }
+wordcraft-secrets = { path = "../secrets" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# Already in the build through craft-font-store; blocking, used on worker threads only.
+ureq = "3"
