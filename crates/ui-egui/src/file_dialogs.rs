@@ -421,14 +421,21 @@ impl WordApp {
 
     /// Ask where to save, save there, then do `after`.
     pub(crate) fn save_as(&mut self, after: AfterSave) -> Asked {
-        let name = self.default_save_name();
-        let mut req = PickRequest::save("document").file_name(name.clone()).save_as(true);
-        req.filters = crate::save_types::save_filters(&name);
         // Start in the open file's folder (#4143); a document never saved starts in the
         // remembered one. A path opened as `one.docx` has an empty parent, so it's made absolute
         // first.
         let opened = self.session.path.as_deref().and_then(|p| std::path::absolute(p).ok());
-        if let Some(dir) = opened.as_deref().and_then(std::path::Path::parent) {
+        let dir = opened.as_deref().and_then(std::path::Path::parent).map(std::path::Path::to_path_buf);
+        self.save_as_in(after, dir.as_deref())
+    }
+
+    /// Ask where to save, starting in `dir` when there is one (File › Save As › Save to Google
+    /// Drive starts in the Drive folder), save there, then do `after`.
+    pub(crate) fn save_as_in(&mut self, after: AfterSave, dir: Option<&std::path::Path>) -> Asked {
+        let name = self.default_save_name();
+        let mut req = PickRequest::save("document").file_name(name.clone()).save_as(true);
+        req.filters = crate::save_types::save_filters(&name);
+        if let Some(dir) = dir {
             req = req.directory(dir);
         }
         self.ask_file(req, AfterPick::SaveAs { after, document: self.session.document_id() })
@@ -506,6 +513,12 @@ impl WordApp {
 
     pub(crate) fn open_dialog(&mut self) {
         let req = with_open_filters(PickRequest::open("document"), "document");
+        let _ = self.ask_file(req, AfterPick::OpenDocument { document: self.session.document_id() });
+    }
+
+    /// The Open dialog, starting in `dir` (File › Open › Browse Google Drive).
+    pub(crate) fn open_dialog_in(&mut self, dir: &std::path::Path) {
+        let req = with_open_filters(PickRequest::open("document"), "document").directory(dir);
         let _ = self.ask_file(req, AfterPick::OpenDocument { document: self.session.document_id() });
     }
 

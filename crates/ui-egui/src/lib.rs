@@ -44,6 +44,7 @@ pub mod equation_tab;
 pub mod file_dialogs;
 pub mod font_download;
 pub mod format_shape;
+pub mod google_drive;
 pub mod i18n;
 pub mod icons;
 pub mod ink;

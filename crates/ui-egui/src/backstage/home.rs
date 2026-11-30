@@ -119,7 +119,59 @@ pub(super) fn open(ui: &mut Ui, app: &mut WordApp) {
     if let Some(error) = app.backstage_state.open_error.clone() {
         error_line(ui, &error);
     }
+    #[cfg(not(target_arch = "wasm32"))]
+    google_drive(ui, app);
     let recent = recent_files(app);
     let out = RecentList::new(&recent).max_recent(app.ui.recent_shown()).empty(label("Documents you open will show up here.")).show(ui);
     run_actions(app, out.actions);
+}
+
+/// Open › Google Drive: Browse Google Drive… and the Drive's documents, newest first, each with
+/// the folder it is in. The files are the ones Google Drive for desktop keeps in sync, opened like
+/// any other file; WordCraft never contacts Google. Without Drive for desktop, one line says how
+/// to get the section.
+#[cfg(not(target_arch = "wasm32"))]
+fn google_drive(ui: &mut Ui, app: &mut WordApp) {
+    use craft::ui::display::Text;
+
+    super::subheading(ui, "Google Drive");
+    let Some(drive) = crate::google_drive::folder() else {
+        let _ = Text::new(label("Install Google Drive for desktop and sign in to it, and your Drive shows up here.")).show(ui);
+        return;
+    };
+    if let Some(account) = &drive.account {
+        let _ = Text::new(crate::i18n::fmt(tl!("Signed in as {account}"), &[("account", account)])).show(ui);
+    }
+    if clicked(
+        &Button::new(label("Browse Google Drive…"))
+            .id_salt("open-drive-browse")
+            .icon(crate::icons::spec("cloudFolder"))
+            .tooltip(tl!("Open a document from your Google Drive folder. Google Drive for desktop keeps it in sync.").to_owned())
+            .show(ui),
+    ) {
+        let _ = app.run("ui.drive.browse", json!({}));
+    }
+    let (documents, reading) = crate::google_drive::recent_documents(&drive.root, ui.ctx());
+    let files: Vec<RecentFile> = documents
+        .iter()
+        .map(|d| {
+            let file = RecentFile::new(d.path.clone(), d.name.clone()).opened(d.modified);
+            if d.folder.is_empty() { file } else { file.note(d.folder.clone()) }
+        })
+        .collect();
+    let empty = if reading { label("Looking in your Google Drive…") } else { label("No documents in your Google Drive yet.") };
+    // Its own id scope: the Recent list below draws the same rows.
+    let actions = ui
+        .push_id("google-drive-documents", |ui| RecentList::new(&files).max_recent(crate::google_drive::LISTED).empty(empty).show(ui).actions)
+        .inner;
+    for action in actions {
+        // Only opening: these are files in Drive, not entries on the recent list to remove.
+        if let StartAction::OpenRecent(path) = action {
+            let failed = open_recent(app, &path.to_string_lossy()).err();
+            if failed.is_none() {
+                app.canvas.focus_page_after_pass();
+            }
+            app.backstage_state.open_error = failed;
+        }
+    }
 }

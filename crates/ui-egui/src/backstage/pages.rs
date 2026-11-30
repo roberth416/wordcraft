@@ -65,6 +65,20 @@ pub(super) fn save_as(ui: &mut Ui, app: &mut WordApp) {
     if clicked(&Button::new(label("Browse…")).id_salt("save-as-browse").show(ui)) {
         app.save_as_dialog();
     }
+    // Google Drive, through Google Drive for desktop's synced folder: the Save dialog opens there,
+    // and Drive for desktop uploads what is saved. Shown only where that folder exists.
+    #[cfg(not(target_arch = "wasm32"))]
+    if crate::google_drive::folder().is_some()
+        && clicked(
+            &Button::new(label("Save to Google Drive…"))
+                .id_salt("save-as-drive")
+                .icon(crate::icons::spec("cloudFolder"))
+                .tooltip(tl!("Save in your Google Drive folder. Google Drive for desktop uploads it.").to_owned())
+                .show(ui),
+        )
+    {
+        let _ = app.run("ui.drive.saveAs", json!({}));
+    }
     // Linux and the BSDs (#3535): WordCraft's own browser when the system dialog doesn't appear.
     #[cfg(all(unix, not(target_os = "macos"), not(target_arch = "wasm32")))]
     if clicked(&Button::new(label("Browse in WordCraft…")).id_salt("save-as-browse-own").show(ui)) {

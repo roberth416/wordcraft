@@ -812,6 +812,48 @@ impl WordApp {
             "ui.fileBrowser" => {
                 return Some(self.ask_file_browser(s("purpose").unwrap_or("document"), s("folder")));
             }
+            // Google Drive, through Google Drive for desktop's synced folder (`google_drive`):
+            // WordCraft reads and writes files there and never contacts Google itself.
+            // `ui.drive.status` says whether the folder is here, whose it is and whether this
+            // window's document is in it.
+            "ui.drive.status" => crate::google_drive::status_json(self.session.path.as_deref()),
+            // The Drive's documents, most recently changed first (`limit`, default 10).
+            #[cfg(not(target_arch = "wasm32"))]
+            "ui.drive.recent" => {
+                let Some(drive) = crate::google_drive::folder() else { return Some(Err(crate::google_drive::UNAVAILABLE.into())) };
+                let limit = p.get("limit").and_then(Value::as_u64).map_or(crate::google_drive::LISTED, |n| n.clamp(1, 200) as usize);
+                let documents: Vec<Value> = crate::google_drive::scan(&drive.root, limit)
+                    .into_iter()
+                    .map(|d| json!({"path": d.path.to_string_lossy(), "name": d.name, "folder": d.folder, "modified": d.modified}))
+                    .collect();
+                json!({"folder": drive.root.to_string_lossy(), "documents": documents})
+            }
+            // File › Open › Browse Google Drive: the Open dialog in the Drive folder. Opens system
+            // UI, like `ui.openFileDialog`.
+            #[cfg(not(target_arch = "wasm32"))]
+            "ui.drive.browse" => {
+                let Some(drive) = crate::google_drive::folder() else { return Some(Err(crate::google_drive::UNAVAILABLE.into())) };
+                self.open_dialog_in(&drive.root);
+                json!({"folder": drive.root.to_string_lossy()})
+            }
+            // File › Save As › Save to Google Drive: the Save dialog in the Drive folder (or, for a
+            // document already in Drive, its own folder there).
+            #[cfg(not(target_arch = "wasm32"))]
+            "ui.drive.saveAs" => {
+                let Some(drive) = crate::google_drive::folder() else { return Some(Err(crate::google_drive::UNAVAILABLE.into())) };
+                let here = self
+                    .session
+                    .path
+                    .as_deref()
+                    .map(std::path::Path::new)
+                    .filter(|p| crate::google_drive::contains(&drive.root, p))
+                    .and_then(std::path::Path::parent)
+                    .map(std::path::Path::to_path_buf);
+                let dir = here.unwrap_or_else(|| drive.root.clone());
+                crate::google_drive::forget_listing();
+                let _ = self.save_as_in(file_dialogs::AfterSave::Nothing, Some(&dir));
+                json!({"folder": dir.to_string_lossy()})
+            }
             // Mailings › Select Recipients › Use an Existing List…: pick a CSV/TSV/text file and
             // load it as the mail-merge recipients. Opens system UI, like `ui.openFileDialog`.
             "ui.openRecipientList" => {
@@ -837,10 +879,6 @@ impl WordApp {
                     "making WordCraft the default app needs a click in File › Options › General; scripts and agents can't change system defaults"
                         .into(),
                 ));
-            }
-            "ui.discord" => {
-                self.canvas.open_url = Some("https://discord.gg/artcraft".into());
-                json!({})
             }
             "ui.caretAnimation" => {
                 // File › Options › Advanced › Animation: `value` true or false turns the caret's
@@ -1247,8 +1285,10 @@ pub(crate) fn works_without_document(id: &str) -> bool {
             | "ui.openFileDialog"
             | "ui.printCancel"
             | "ui.fileBrowser"
+            | "ui.drive.status"
+            | "ui.drive.recent"
+            | "ui.drive.browse"
             | "ui.makeDefaultApp"
-            | "ui.discord"
             | "ui.caretAnimation"
             | "ui.startScreen"
             | "ui.citations.provider"

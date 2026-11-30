@@ -753,13 +753,12 @@ fn main() -> eframe::Result {
             if nightly {
                 // The Launcher installs Nightly; Help › Check for Updates says so instead.
                 app.use_launcher_updates();
-            } else {
-                app.set_startup_update_check(true);
+            } else if updates_unsafe {
                 // After the preferences, so the reason it gives is in the interface language.
-                if updates_unsafe {
-                    app.disable_self_update();
-                }
+                app.disable_self_update();
             }
+            // Private build: no update check at start. The updater's own source never contacts a
+            // server either (`updates_ui::private_check`).
             // Language packs from the suite's font store; an Install click is the person's own.
             // Nightly keeps its own store in the profile, so a pack installed there is not a
             // change to the stable apps' shared fonts.
