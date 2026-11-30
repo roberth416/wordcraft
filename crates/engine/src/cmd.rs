@@ -47,6 +47,7 @@ pub mod table_formula;
 pub mod table_mouse;
 pub mod table_resize;
 pub mod table_style;
+pub mod fork;
 pub mod templates;
 pub mod text;
 pub mod tools;
@@ -109,6 +110,9 @@ pub fn registry() -> Registry {
     v.extend(protect::specs());
     v.extend(speech::specs());
     v.extend(controls::specs());
+    // Private build: the fork's commands and other crates' registered extensions (`fork.rs`).
+    let extra = fork::specs(&v);
+    v.extend(extra);
     Registry::new(v)
 }
 
