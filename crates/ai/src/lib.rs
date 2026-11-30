@@ -188,12 +188,15 @@ pub fn runtime() -> Option<Arc<Runtime>> {
 
 /// The provider to use for `feature`, connected and ready.
 pub fn provider_for(feature: Feature, requested: Option<&str>) -> Result<Arc<dyn Provider>, AiError> {
-    let rt = runtime().ok_or_else(|| AiError::NotConfigured("add a provider in File › Options › AI".into()))?;
+    let rt =
+        runtime().ok_or_else(|| AiError::NotConfigured("add a provider in Review › AI › AI Settings (or ai.json in the settings folder)".into()))?;
     if let Some(fixed) = &rt.fixed {
         return Ok(fixed.clone());
     }
-    let config =
-        rt.settings.provider_for(feature, requested).ok_or_else(|| AiError::NotConfigured("add a provider in File › Options › AI".into()))?;
+    let config = rt
+        .settings
+        .provider_for(feature, requested)
+        .ok_or_else(|| AiError::NotConfigured("add a provider in Review › AI › AI Settings (or ai.json in the settings folder)".into()))?;
     provider::connect(config, rt.secrets.as_ref())
 }
 

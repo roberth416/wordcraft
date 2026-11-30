@@ -224,7 +224,7 @@ impl Cancel {
 pub enum AiError {
     #[error("AI isn't set up: {0}")]
     NotConfigured(String),
-    #[error("{0} needs an API key: add one in File › Options › AI")]
+    #[error("{0} needs an API key: add one in Review › AI › AI Settings")]
     NoKey(String),
     #[error("couldn't reach {provider}: {message}")]
     Network { provider: String, message: String },

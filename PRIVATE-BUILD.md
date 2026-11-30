@@ -37,6 +37,30 @@ recovery copies and the recent list.
 Where the folder is found: macOS `~/Library/CloudStorage/GoogleDrive-<account>/My Drive`, Windows
 `<letter>:\My Drive`. Set `WORDCRAFT_GOOGLE_DRIVE_DIR` to use any other synced folder.
 
+## AI
+
+Review › AI opens the AI pane: **Rewrite** (an instruction or a preset, on the selected paragraphs
+or the whole document), **Review** (comments on contradictions, numbers that don't match,
+unclear sentences, missing references), **Ask** (answers that cite paragraphs; click a citation to
+go there) and **Settings**.
+
+- Providers: Claude (Anthropic), ChatGPT (OpenAI), Grok (xAI), Ollama on this computer, and any
+  OpenAI-compatible endpoint (your own bot). Pick a default and a provider per task.
+- Every edit is a tracked change, and every review note a comment, authored by the provider's
+  name, so you accept or reject each one (or all of one provider's at once). One Undo takes a
+  whole rewrite back. A paragraph you edit while the AI is working is left alone.
+- Keys go into the operating system's keychain from the masked key field. `ai.json` in the
+  settings folder holds providers, models and choices only. Nothing is sent until you run an AI
+  command, and nothing logs document text, replies or keys.
+- Agents and scripts: `ai.providers`, `ai.rewrite`, `ai.review`, `ai.ask`, `ai.applyEdits`,
+  `ai.applyComments`, `ai.goToCitation` (`wordcraft-cli run --cmd 'ai.review'`, or the MCP server's
+  `execute` tool). Headless runs read keys from the keychain or from the environment variable a
+  provider names in `keyEnv`.
+- The web build has no AI features.
+
+The full plan for this and the next milestones is [docs/rebuild-plan.md](docs/rebuild-plan.md);
+every upstream file the fork touches is in [docs/fork-touchpoints.md](docs/fork-touchpoints.md).
+
 ## Keeping up with upstream
 
 ```sh

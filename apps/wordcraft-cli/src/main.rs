@@ -1056,6 +1056,14 @@ fn main() -> ExitCode {
     // Language packs installed in the suite's font store are used; `proof.installPack` installs
     // only while the person has turned downloading on in the app.
     wordcraft_engine::packs::use_font_store(false);
+    // Private build: the ai.* commands (`run --cmd ai.review`, and `execute` in the MCP server),
+    // with the AI settings file and keys from the keychain (or each provider's key variable).
+    wordcraft_ai::register();
+    wordcraft_ai::install(wordcraft_ai::Runtime {
+        settings: wordcraft_ai::AiSettings::load(),
+        secrets: std::sync::Arc::new(wordcraft_secrets::Keychain),
+        fixed: None,
+    });
     if let Some(source) = wordcraft_engine::packs::index_override() {
         eprintln!("wordcraft-cli: Language packs come from a test source: {source}");
     }
