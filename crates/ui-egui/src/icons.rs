@@ -69,6 +69,7 @@ static WORDCRAFT_ICONS_TABLE: &[(&str, &[u8])] = &[
     ("citation", include_bytes!("../icons/citation.svg")),
     ("clear", include_bytes!("../icons/clear.svg")),
     ("cloudFolder", include_bytes!("../icons/cloudFolder.svg")),
+    ("aiSpark", include_bytes!("../icons/aiSpark.svg")),
     ("wordcraft.close", include_bytes!("../icons/close.svg")),
     ("closeOutline", include_bytes!("../icons/closeOutline.svg")),
     ("colWidth", include_bytes!("../icons/colWidth.svg")),

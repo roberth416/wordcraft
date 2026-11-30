@@ -79,6 +79,8 @@ pub mod table_resize;
 pub mod theme;
 mod undo_marks;
 pub mod updates_ui;
+// Private build: the AI pane.
+pub mod ai_ui;
 pub mod widgets;
 pub mod window_geometry;
 mod window_ui;
@@ -490,6 +492,8 @@ pub struct WordApp {
     pub(crate) outline_prev_tab: Option<String>,
     /// Zotero commands in flight (`ui.zotero.*`).
     pub zotero: zotero::ZoteroLink,
+    /// Private build: the AI pane and its request in flight.
+    pub ai: ai_ui::AiUi,
     /// The egui context, once the first frame has run (background work wakes the UI with it).
     pub(crate) ctx: Option<egui::Context>,
     /// Whether the current command was entered by an input method's own transaction. The engine

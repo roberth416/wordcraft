@@ -24,6 +24,9 @@ wordcraft-layout = { workspace = true }
 wordcraft-render = { workspace = true }
 wordcraft-engine = { workspace = true }
 wordcraft-zotero = { workspace = true }
+# Private build: AI providers and editing, keys in the keychain.
+wordcraft-ai = { path = "../ai" }
+wordcraft-secrets = { path = "../secrets" }
 egui = { workspace = true, features = ["default_fonts", "monochrome_emoji_fonts"] }
 egui_extras = { workspace = true }
 serde = { workspace = true }

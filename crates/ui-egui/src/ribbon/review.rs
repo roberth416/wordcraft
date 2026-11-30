@@ -163,6 +163,16 @@ pub(super) fn review(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .arrangement(Arrangement::Stacked)
             .show(ui);
     });
+    // Private build: AI rewrite, review, ask and settings, all in the AI pane (`ai_ui`).
+    row.group(RibbonGroup::new("review.ai", tl!("AI").to_string(), IconId::new("aiSpark").into()), |ui| {
+        for (section, label) in [("rewrite", "Rewrite\nwith AI"), ("review", "AI\nReview"), ("ask", "Ask\nDocument"), ("settings", "AI\nSettings")] {
+            Button::command(CommandRef::with_params("ui.ai", json!({"section": section})))
+                .label(tl!(label).to_string())
+                .icon(IconId::new("aiSpark"))
+                .arrangement(Arrangement::Stacked)
+                .show(ui);
+        }
+    });
     row.group(RibbonGroup::new("review.protect", tl!("Protect").to_string(), IconId::new("restrict").into()), |ui| {
         Button::command(CommandRef::new("review.blockAuthors"))
             .label(tl!("Block\nAuthors").to_string())

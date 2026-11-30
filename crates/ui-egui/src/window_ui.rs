@@ -175,6 +175,8 @@ impl WordApp {
             quit_requested: _,
             autosave: _,
             zotero: _,
+            // Private build: the AI pane is app-wide; a request remembers its document.
+            ai: _,
             ctx: _,
             read_aloud_error: _,
             saves_in_flight: _,
