@@ -606,4 +606,34 @@ mod tests {
         s.features.insert("edit".into(), "missing".into());
         assert!(s.validate().is_err());
     }
+
+    /// AI tracked changes and AI comments survive a .docx save and reopen with their authors, and
+    /// can still be rejected and accepted by author afterwards.
+    #[test]
+    fn ai_changes_and_comments_round_trip_through_docx_with_their_authors() {
+        let (_turn, _mock) = with_mock(vec![
+            r#"[{"paragraph": 1, "text": "The slow brown fox."}]"#,
+            r#"[{"paragraph": 2, "quote": "costs fell", "kind": "unclear", "comment": "By how much?"}]"#,
+        ]);
+        let mut s = session("The quick brown fox.\nRevenue rose while costs fell.");
+        s.run("ai.rewrite", &json!({"instruction": "Calmer", "scope": "document"})).unwrap();
+        s.run("ai.review", &json!({})).unwrap();
+        let dir = std::env::temp_dir().join(format!("wordcraft-ai-docx-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("ai.docx");
+        s.run("file.saveAs", &json!({"path": path.to_string_lossy()})).unwrap();
+
+        let mut back = session("");
+        back.run("file.open", &json!({"path": path.to_string_lossy()})).unwrap();
+        let list = changes(&mut back);
+        assert!(!list.is_empty() && list.iter().all(|c| c["author"] == "Claude"), "{list:?}");
+        let comments = back.run("review.comments", &json!({})).unwrap();
+        let c = &comments.as_array().unwrap()[0];
+        assert_eq!(c["author"], "Claude");
+        assert!(c["text"].as_str().unwrap().contains("By how much?"));
+        back.run("review.rejectByAuthor", &json!({"author": "Claude"})).unwrap();
+        assert!(changes(&mut back).is_empty());
+        assert!(back.doc.final_text(StoryRef::Body).contains("The quick brown fox."));
+        let _ = std::fs::remove_dir_all(dir);
+    }
 }

@@ -160,7 +160,7 @@ fn start(app: &mut WordApp, what: &'static str, ctx: &egui::Context) {
     let instruction = app.ai.instruction.clone();
     let question = app.ai.question.trim().to_string();
     let history: Vec<(String, String)> = app.ai.turns.iter().map(|t| (t.question.clone(), t.answer.clone())).collect();
-    let (tx, rx) = channel();
+    let (tx, rx) = channel::<Msg>();
     let cancel = Cancel::default();
     let worker_cancel = cancel.clone();
     let name = provider.name().to_string();
