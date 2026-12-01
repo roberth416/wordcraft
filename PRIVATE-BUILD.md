@@ -1,8 +1,9 @@
 # This fork: private build with Google Drive
 
-This is a personal fork of [storytold/wordcraft](https://github.com/storytold/wordcraft). It keeps
-WordCraft as it is, with two changes: it never contacts anyone on its own, and Google Drive is part
-of File › Open, File › Save As and the title bar.
+This is a personal fork of [storytold/wordcraft](https://github.com/storytold/wordcraft). It never
+contacts anyone on its own, Google Drive is part of File › Open, File › Save As and the title bar,
+and it adds AI features (your own providers, every edit a tracked change), Harper proofing and
+charts from tables.
 
 ## Privacy
 
@@ -52,11 +53,39 @@ go there) and **Settings**.
 - Keys go into the operating system's keychain from the masked key field. `ai.json` in the
   settings folder holds providers, models and choices only. Nothing is sent until you run an AI
   command, and nothing logs document text, replies or keys.
-- Agents and scripts: `ai.providers`, `ai.rewrite`, `ai.review`, `ai.ask`, `ai.applyEdits`,
-  `ai.applyComments`, `ai.goToCitation` (`wordcraft-cli run --cmd 'ai.review'`, or the MCP server's
-  `execute` tool). Headless runs read keys from the keychain or from the environment variable a
-  provider names in `keyEnv`.
+- **Proofread with AI** (Review › AI, or the pane's Review part) fixes spelling, grammar and
+  punctuation only, as tracked changes; wording and style are left alone.
+- **Chart with AI** (the pane's Chart part): say what chart you want; the AI reads the table the
+  cursor is in (or the selection, or the document) and the chart goes in as a tracked insertion
+  you can reject. It is told to use only numbers from the text, and any value it gives that isn't
+  in the text is pointed out.
+- Agents and scripts: `ai.providers`, `ai.rewrite`, `ai.proofread`, `ai.review`, `ai.ask`,
+  `ai.chart`, `ai.applyEdits`, `ai.applyComments`, `ai.applyChart`, `ai.goToCitation`
+  (`wordcraft-cli run --cmd 'ai.review'`, or the MCP server's `execute` tool). Headless runs read
+  keys from the keychain or from the environment variable a provider names in `keyEnv`.
 - The web build has no AI features.
+
+## Proofing
+
+Two engines check as you type, each switched on or off in Review › Proofing (saved as
+`proofing.json` in the settings folder; `proof.engines` for scripts):
+
+- **Built-in Checker**: WordCraft's own spelling (every installed language, your custom
+  dictionary) and English grammar rules.
+- **Harper** ([Automattic, Apache-2.0](https://github.com/automattic/harper)): English grammar,
+  style and word-choice rules, run on this computer. With the built-in checker on, Harper adds
+  grammar only and leaves spelling to the built-in checker; with it off, Harper checks spelling
+  too. Where both flag the same words, the built-in checker's note is shown.
+
+Both feed the same squiggles and the Spelling & Grammar pane. Nothing is sent anywhere.
+
+## Charts
+
+- **Insert › Chart from Table** (or the AI pane's Chart part) charts the table the cursor is in:
+  first row as series names, first column as labels, on a new line under the table
+  (`chart.fromTable`, with `type`, `title` and `seriesIn: "rows"`). It is an ordinary WordCraft
+  chart: Chart Design edits it and it saves inside the `.docx` with its data.
+- With Track Changes on, the new chart is a tracked insertion.
 
 The full plan for this and the next milestones is [docs/rebuild-plan.md](docs/rebuild-plan.md);
 every upstream file the fork touches is in [docs/fork-touchpoints.md](docs/fork-touchpoints.md).

@@ -33,6 +33,7 @@ pub enum Part {
     Rewrite,
     Review,
     Ask,
+    Chart,
     Settings,
 }
 
@@ -40,8 +41,10 @@ impl Part {
     fn from_key(key: &str) -> Option<Self> {
         match key {
             "rewrite" => Some(Self::Rewrite),
-            "review" => Some(Self::Review),
+            // Proofreading is the first thing in the Review part.
+            "review" | "proofread" => Some(Self::Review),
             "ask" => Some(Self::Ask),
+            "chart" => Some(Self::Chart),
             "settings" => Some(Self::Settings),
             _ => None,
         }
@@ -61,6 +64,7 @@ enum Done {
     Rewrite(Result<(String, RewritePlan), AiError>),
     Review(Result<(String, Vec<CommentPlan>), AiError>),
     Ask(String, Result<(String, String, Vec<Citation>), AiError>),
+    Chart(Result<(String, wordcraft_ai::chart::ChartPlan), AiError>),
     Test(String, Result<String, AiError>),
 }
 
@@ -98,6 +102,7 @@ pub struct AiUi {
     pub part: Part,
     instruction: String,
     question: String,
+    chart_request: String,
     turns: Vec<Turn>,
     /// A provider chosen in the pane for this window, over the per-feature choice.
     provider: Option<String>,
@@ -107,10 +112,12 @@ pub struct AiUi {
     form: Option<SettingsForm>,
 }
 
-/// Once per process: the `ai.*` commands, and the settings and keychain they use.
+/// Once per process: the `ai.*` and `chart.fromTable` commands, the settings and keychain they
+/// use, and the saved proofing engines (built-in checker, Harper).
 pub fn install() {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
+        wordcraft_proofing::install(wordcraft_proofing::Engines::load());
         wordcraft_ai::register();
         if wordcraft_ai::runtime().is_none() {
             wordcraft_ai::install(wordcraft_ai::Runtime { settings: AiSettings::load(), secrets: Arc::new(Keychain), fixed: None });
@@ -121,7 +128,8 @@ pub fn install() {
 /// `ui.ai`: opens or closes the pane, or shows one of its parts (`section`).
 pub fn command(app: &mut WordApp, p: &serde_json::Value) -> Result<serde_json::Value, String> {
     if let Some(section) = p.get("section").and_then(|v| v.as_str()) {
-        app.ai.part = Part::from_key(section).ok_or_else(|| format!("`section` must be rewrite, review, ask or settings, not {section:?}"))?;
+        app.ai.part = Part::from_key(section)
+            .ok_or_else(|| format!("`section` must be rewrite, proofread, review, ask, chart or settings, not {section:?}"))?;
         app.ai.open = true;
     }
     match p.get("value") {
@@ -137,6 +145,8 @@ fn feature_of(what: &str) -> Feature {
     match what {
         "review" => Feature::Review,
         "ask" => Feature::Ask,
+        "proofread" => Feature::Proofread,
+        "chart" => Feature::Charts,
         _ => Feature::Edit,
     }
 }
@@ -157,6 +167,9 @@ fn start(app: &mut WordApp, what: &'static str, ctx: &egui::Context) {
         }
     };
     let paras = wordcraft_ai::scope(&app.session, what == "ask");
+    // A chart reads the cursor's table, else the selection or document, as text.
+    let chart_context = if what == "chart" { wordcraft_ai::chart::context(&app.session) } else { String::new() };
+    let chart_request = app.ai.chart_request.trim().to_string();
     let instruction = app.ai.instruction.clone();
     let question = app.ai.question.trim().to_string();
     let history: Vec<(String, String)> = app.ai.turns.iter().map(|t| (t.question.clone(), t.answer.clone())).collect();
@@ -178,6 +191,13 @@ fn start(app: &mut WordApp, what: &'static str, ctx: &egui::Context) {
             let author = p.name().to_string();
             let done = match what {
                 "review" => Done::Review(wordcraft_ai::plan_review(p, &paras, None, &mut on_text, &worker_cancel).map(|plan| (author, plan))),
+                "proofread" => Done::Rewrite(
+                    wordcraft_ai::plan_rewrite(p, &paras, wordcraft_ai::PROOFREAD_INSTRUCTION, None, &mut on_text, &worker_cancel)
+                        .map(|plan| (author, plan)),
+                ),
+                "chart" => {
+                    Done::Chart(wordcraft_ai::chart::plan(p, &chart_context, &chart_request, &mut on_text, &worker_cancel).map(|plan| (author, plan)))
+                }
                 "ask" => Done::Ask(
                     question.clone(),
                     wordcraft_ai::ask(p, &paras, &question, &history, &mut on_text, &worker_cancel).map(|(a, c)| (author, a, c)),
@@ -202,7 +222,7 @@ fn start(app: &mut WordApp, what: &'static str, ctx: &egui::Context) {
     }
     #[cfg(target_arch = "wasm32")]
     {
-        let _ = (tx, rx, cancel, provider, paras, instruction, question, history, worker_cancel, repaint, name);
+        let _ = (tx, rx, cancel, provider, paras, instruction, question, history, worker_cancel, repaint, name, chart_context, chart_request);
         app.ai.status = Some((true, tl!("AI isn't available in the web version.").to_owned()));
     }
 }
@@ -255,9 +275,24 @@ pub fn tick(app: &mut WordApp) {
             app.ai.question.clear();
             Ok(String::new())
         }
+        Done::Chart(Ok((author, plan))) if same_document => {
+            app.run("ai.applyChart", json!({"author": author, "params": plan.params, "unverified": plan.unverified})).map(|_| {
+                let mut said = crate::i18n::fmt(tl!("{author} added a chart as a tracked change."), &[("author", &author)]);
+                if plan.unverified > 0 {
+                    said.push(' ');
+                    said.push_str(&crate::i18n::fmt(
+                        tl!("{count} of its numbers aren't in the text it read: check them before keeping it."),
+                        &[("count", &plan.unverified.to_string())],
+                    ));
+                }
+                said
+            })
+        }
         Done::Test(author, Ok(_)) => Ok(crate::i18n::fmt(tl!("{author} answered: the connection works."), &[("author", &author)])),
-        Done::Rewrite(Ok(_)) | Done::Review(Ok(_)) => Err(tl!("The document in this window changed, so nothing was applied.").to_owned()),
-        Done::Rewrite(Err(e)) | Done::Review(Err(e)) | Done::Ask(_, Err(e)) | Done::Test(_, Err(e)) => Err(e.to_string()),
+        Done::Rewrite(Ok(_)) | Done::Review(Ok(_)) | Done::Chart(Ok(_)) => {
+            Err(tl!("The document in this window changed, so nothing was applied.").to_owned())
+        }
+        Done::Rewrite(Err(e)) | Done::Review(Err(e)) | Done::Ask(_, Err(e)) | Done::Chart(Err(e)) | Done::Test(_, Err(e)) => Err(e.to_string()),
     };
     app.ai.status = match outcome {
         Ok(text) if text.is_empty() => None,
@@ -279,7 +314,9 @@ pub fn pane(app: &mut WordApp, ui: &mut Ui) {
         return;
     }
     Row::new().wrap(true).show(ui, |ui, _| {
-        for (part, label) in [(Part::Rewrite, "Rewrite"), (Part::Review, "Review"), (Part::Ask, "Ask"), (Part::Settings, "Settings")] {
+        for (part, label) in
+            [(Part::Rewrite, "Rewrite"), (Part::Review, "Review"), (Part::Ask, "Ask"), (Part::Chart, "Chart"), (Part::Settings, "Settings")]
+        {
             let label = if app.ai.part == part { format!("• {}", tl!(label)) } else { tl!(label).to_owned() };
             if Button::new(label).show(ui).clicked() {
                 app.ai.part = part;
@@ -293,6 +330,7 @@ pub fn pane(app: &mut WordApp, ui: &mut Ui) {
         Part::Rewrite => rewrite(app, ui, &ctx),
         Part::Review => review(app, ui, &ctx),
         Part::Ask => ask(app, ui, &ctx),
+        Part::Chart => chart(app, ui, &ctx),
         Part::Settings => settings(app, ui, &ctx),
     }
     progress(app, ui);
@@ -361,6 +399,14 @@ fn rewrite(app: &mut WordApp, ui: &mut Ui, ctx: &egui::Context) {
 }
 
 fn review(app: &mut WordApp, ui: &mut Ui, ctx: &egui::Context) {
+    Section::fixed(tl!("Proofread").to_owned()).show(ui, |ui, _| {
+        Text::new(tl!("Fixes spelling, grammar and punctuation only, as tracked changes. Wording and style stay as they are.").to_owned()).show(ui);
+        let (a, b) = app.session.sel.ordered();
+        let label = if a == b { tl!("Proofread document") } else { tl!("Proofread selection") };
+        if Button::new(label.to_owned()).enabled(!busy(app)).show(ui).clicked() {
+            start(app, "proofread", ctx);
+        }
+    });
     Text::new(tl!("Adds comments for contradictions, numbers that don't match tables, unclear sentences and missing references. Nothing in the text changes.").to_owned())
         .show(ui);
     let (a, b) = app.session.sel.ordered();
@@ -368,6 +414,41 @@ fn review(app: &mut WordApp, ui: &mut Ui, ctx: &egui::Context) {
     if Button::new(label.to_owned()).enabled(!busy(app)).show(ui).clicked() {
         start(app, "review", ctx);
     }
+}
+
+fn chart(app: &mut WordApp, ui: &mut Ui, ctx: &egui::Context) {
+    let in_table = wordcraft_charts::cursor_table(&app.session).is_some();
+    let source = if in_table {
+        tl!("Reads the table the cursor is in. The chart goes on a new line under it.")
+    } else {
+        tl!("Reads the selected text, or the whole document. Put the cursor in a table to chart that table.")
+    };
+    Text::new(source.to_owned()).show(ui);
+    Text::new(tl!("The chart arrives as a tracked change. Numbers the AI didn't find in the text are pointed out.").to_owned()).show(ui);
+    let mut request = std::mem::take(&mut app.ai.chart_request);
+    TextField::new(tl!("Chart"), Bind::bound(&mut request))
+        .lines(2)
+        .max_lines(4)
+        .placeholder(tl!("e.g. monthly sales as a line chart").to_owned())
+        .show(ui);
+    app.ai.chart_request = request;
+    let ready = !app.ai.chart_request.trim().is_empty() && !busy(app);
+    if Button::new(tl!("Build chart").to_owned()).enabled(ready).show(ui).clicked() {
+        start(app, "chart", ctx);
+    }
+    Section::fixed(tl!("Without AI").to_owned()).show(ui, |ui, _| {
+        Text::new(
+            tl!("Chart from Table makes a column chart straight from the table's numbers: first row as series names, first column as labels.")
+                .to_owned(),
+        )
+        .show(ui);
+        if Button::new(tl!("Chart from Table").to_owned()).enabled(in_table).show(ui).clicked() {
+            app.ai.status = match app.run("chart.fromTable", json!({})) {
+                Ok(_) => Some((false, tl!("Chart added under the table. Chart Design changes its type and look.").to_owned())),
+                Err(e) => Some((true, e)),
+            };
+        }
+    });
 }
 
 fn ask(app: &mut WordApp, ui: &mut Ui, ctx: &egui::Context) {
@@ -449,6 +530,8 @@ fn progress(app: &mut WordApp, ui: &mut Ui) {
         "review" => tl!("Reviewing"),
         "ask" => tl!("Answering"),
         "test" => tl!("Testing the connection"),
+        "proofread" => tl!("Proofreading"),
+        "chart" => tl!("Building a chart"),
         _ => tl!("Rewriting"),
     };
     Text::new(crate::i18n::fmt(tl!("{what} with {author}…"), &[("what", what), ("author", &job.provider)])).show(ui);
@@ -513,7 +596,7 @@ fn settings(app: &mut WordApp, ui: &mut Ui, ctx: &egui::Context) {
             } else {
                 tl!("no key yet")
             };
-            Text::new(format!("{} · {} · {}", p.kind.label(), p.model, key_state)).show(ui);
+            Text::new(format!("{} · {} · {}", tl!(p.kind.label()), p.model, key_state)).show(ui);
             Row::new().wrap(true).show(ui, |ui, _| {
                 if Button::new(tl!("Edit").to_owned()).show(ui).clicked() {
                     form.editing = Some(i);
@@ -546,7 +629,7 @@ fn settings(app: &mut WordApp, ui: &mut Ui, ctx: &egui::Context) {
         form.dirty = true;
     }
     Section::fixed(tl!("Add a provider").to_owned()).show(ui, |ui, _| {
-        let entries: Vec<Entry<String>> = Kind::ALL.iter().map(|k| Entry::new(kind_key(*k).to_string(), k.label().to_string())).collect();
+        let entries: Vec<Entry<String>> = Kind::ALL.iter().map(|k| Entry::new(kind_key(*k).to_string(), tl!(k.label()).to_string())).collect();
         if let Some(picked) = Select::new(tl!("Provider:"), Bind::given(form.add_kind.clone()), &entries).show(ui).value().cloned() {
             form.add_kind = picked;
         }

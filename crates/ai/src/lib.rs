@@ -14,6 +14,7 @@
 //! prompt, a reply, document text or a key.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
+pub mod chart;
 pub mod features;
 pub mod provider;
 
@@ -200,8 +201,10 @@ pub fn provider_for(feature: Feature, requested: Option<&str>) -> Result<Arc<dyn
     provider::connect(config, rt.secrets.as_ref())
 }
 
-/// Adds the `ai.*` commands to every command registry made after this call.
+/// Adds the `ai.*` commands, and `chart.fromTable` that the AI chart builder works with, to
+/// every command registry made after this call.
 pub fn register() {
+    wordcraft_charts::register();
     wordcraft_engine::cmd::fork::register(specs());
 }
 
@@ -424,6 +427,21 @@ fn rewrite_cmd(s: &mut Session, v: &Value) -> CmdResult {
     Ok(out)
 }
 
+/// What an AI proofreading pass asks for: mistakes only, never style.
+pub const PROOFREAD_INSTRUCTION: &str = "Proofread: fix spelling, grammar, punctuation, capitalization and repeated or missing words only. \
+Do not rephrase, restyle, shorten or reorder anything, and leave a paragraph with no mistakes exactly as it is.";
+
+/// `ai.proofread`: [`PROOFREAD_INSTRUCTION`] as tracked changes by the proofreading provider.
+fn proofread_cmd(s: &mut Session, v: &Value) -> CmdResult {
+    let paras = scope(s, whole(v)?);
+    let provider = provider_for(Feature::Proofread, v.get("provider").and_then(Value::as_str)).map_err(ai_error)?;
+    let plan = plan_rewrite(provider.as_ref(), &paras, PROOFREAD_INSTRUCTION, None, &mut |_| {}, &Cancel::default()).map_err(ai_error)?;
+    let mut out = apply_edits(s, provider.name(), &plan.edits)?;
+    out["paragraphsChanged"] = json!(plan.changed);
+    out["refused"] = json!(plan.refused);
+    Ok(out)
+}
+
 fn review_cmd(s: &mut Session, v: &Value) -> CmdResult {
     let paras = scope(s, whole(v).map(|w| w || v.get("scope").is_none())?);
     let provider = provider_for(Feature::Review, v.get("provider").and_then(Value::as_str)).map_err(ai_error)?;
@@ -469,6 +487,8 @@ pub fn specs() -> Vec<CommandSpec> {
         CommandSpec::new("ai.providers", "AI Providers", "AI", providers_cmd).pure(),
         CommandSpec::new("ai.rewrite", "Rewrite with AI…", "AI › Edit", rewrite_cmd)
             .params(r#"{"instruction": string, "scope"?: "selection" (default; the whole document when nothing is selected) | "document", "provider"?: provider id}"#),
+        CommandSpec::new("ai.proofread", "Proofread with AI", "AI › Proofread", proofread_cmd)
+            .params(r#"{"scope"?: "selection" (default; the whole document when nothing is selected) | "document", "provider"?: provider id}"#),
         CommandSpec::new("ai.review", "Review with AI", "AI › Review", review_cmd)
             .params(r#"{"scope"?: "document" (default) | "selection", "provider"?: provider id}"#),
         CommandSpec::new("ai.ask", "Ask Your Document", "AI › Ask", ask_cmd).pure().params(r#"{"question": string, "provider"?: provider id}"#),
@@ -478,6 +498,9 @@ pub fn specs() -> Vec<CommandSpec> {
             .params(r#"{"author": string, "comments": [{"path": [number], "start": number, "end": number, "text": string, "expect": string}]}"#),
         CommandSpec::new("ai.goToCitation", "Go to Cited Paragraph", "AI › Ask", goto_cmd).pure().params(r#"{"paragraph": number, "snippet"?: string}"#),
     ]
+    .into_iter()
+    .chain(chart::specs())
+    .collect()
 }
 
 /// Whether `v` parses as a position (for callers outside the engine).
@@ -529,6 +552,43 @@ mod tests {
         assert!(sent.contains("[¶1] The quick brown fox jumps.") && sent.contains("Make it calmer"));
         s.run("edit.undo", &json!({})).unwrap();
         assert!(changes(&mut s).is_empty(), "one undo step takes the whole rewrite back");
+    }
+
+    #[test]
+    fn proofreading_fixes_mistakes_as_tracked_changes_and_asks_for_mistakes_only() {
+        let (_turn, mock) = with_mock(vec![r#"[{"paragraph": 1, "text": "This is a test."}]"#]);
+        let mut s = session("This is an tset.");
+        let r = s.run("ai.proofread", &json!({"scope": "document"})).unwrap();
+        assert_eq!(r["author"], "Claude");
+        let list = changes(&mut s);
+        assert!(list.iter().all(|c| c["author"] == "Claude"), "{list:?}");
+        assert!(list.iter().any(|c| c["kind"] == "insert" && c["text"].as_str().unwrap_or("").contains("test")), "{list:?}");
+        let sent = &mock.requests()[0].messages[0].content;
+        assert!(sent.contains("Proofread") && sent.contains("Do not rephrase"));
+    }
+
+    #[test]
+    fn an_ai_chart_is_a_tracked_insertion_by_the_provider_that_can_be_rejected() {
+        let (_turn, mock) = with_mock(vec![
+            r#"{"type": "column", "title": "Sales", "categories": ["Jan", "Feb"], "series": [{"name": "Sales", "values": [10, 12]}]}"#,
+        ]);
+        let mut s = session("Sales were 10 in Jan and 12 in Feb.");
+        let r = s.run("ai.chart", &json!({"request": "sales by month"})).unwrap();
+        assert_eq!(r["author"], "Claude");
+        assert_eq!(r["unverified"], 0);
+        assert!(mock.requests()[0].messages[0].content.contains("Sales were 10 in Jan"));
+        let has_chart =
+            |s: &Session| {
+                s.doc.para_paths(StoryRef::Body).iter().filter_map(|p| s.doc.para(StoryRef::Body, p)).any(|p| {
+                    p.objects.iter().any(|o| matches!(o, wordcraft_doc::para::InlineObject::Graphic { graphic, .. } if graphic.chart.is_some()))
+                })
+            };
+        assert!(has_chart(&s));
+        let list = changes(&mut s);
+        assert!(!list.is_empty() && list.iter().all(|c| c["author"] == "Claude" && c["kind"] == "insert"), "{list:?}");
+        assert!(!s.doc.settings.track_changes, "tracking is only forced on for the AI's edit");
+        s.run("review.rejectByAuthor", &json!({"author": "Claude"})).unwrap();
+        assert!(!has_chart(&s), "rejecting the AI's change removes its chart");
     }
 
     #[test]

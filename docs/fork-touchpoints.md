@@ -41,8 +41,22 @@ Keep this list current with each change.
 | `apps/wordcraft-cli/Cargo.toml`, `apps/wordcraft-cli/src/main.rs` | Registers `ai.*` and installs the AI runtime for `run` and `mcp` |
 | `xtask/src/layers.rs` | `secrets` (standalone) and `ai` (layer 5, before `mcp`) |
 
+## Milestone 2: proofing and charts
+
+| File | Change |
+| --- | --- |
+| `crates/layout/Cargo.toml`, `crates/layout/src/para/proof.rs` | `paragraph_issues` asks `wordcraft_proofing::issues` (built-in checker and Harper) instead of craft-proof directly |
+| `crates/layout/src/cache.rs` | The layout key includes `wordcraft_proofing::generation()`, so switching an engine re-proofs |
+| `crates/engine/Cargo.toml` | Depends on `wordcraft-proofing` (`proof.engines` in `cmd/fork.rs`) |
+| `crates/ui-egui/Cargo.toml` | Depends on `wordcraft-proofing`, `wordcraft-charts` |
+| `crates/ui-egui/src/ribbon/review.rs` | Review › Proofing: Built-in Checker and Harper switches; Review › AI: Proofread and Chart |
+| `crates/ui-egui/src/ribbon/insert.rs` | Insert › Illustrations: Chart from Table |
+| `apps/wordcraft-cli/Cargo.toml`, `apps/wordcraft-cli/src/main.rs` | Installs the saved proofing engines |
+| `xtask/src/layers.rs` | `proofing` (layer 1), `charts` (layer 5, before `ai`) |
+
 ## Fork-only files (no conflicts possible)
 
+`crates/proofing/`, `crates/charts/`,
 `crates/ai/`, `crates/secrets/`, `crates/engine/src/cmd/fork.rs`, `crates/ui-egui/src/ai_ui.rs`,
 `crates/ui-egui/src/google_drive.rs`, `crates/ui-egui/icons/aiSpark.svg`,
 `crates/ui-egui/icons/cloudFolder.svg`, `PRIVATE-BUILD.md`, `docs/rebuild-plan.md`, this file.

@@ -13,6 +13,7 @@ wordcraft-doc = { workspace = true }
 wordcraft-engine = { workspace = true }
 wordcraft-control-key = { workspace = true }
 wordcraft-secrets = { path = "../secrets" }
+wordcraft-charts = { path = "../charts" }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
