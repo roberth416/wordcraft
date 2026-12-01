@@ -12199,6 +12199,7 @@ dependencies = [
  "wordcraft-doc",
  "wordcraft-engine",
  "wordcraft-secrets",
+ "wordcraft-voice",
 ]
 
 [[package]]
@@ -12517,6 +12518,17 @@ dependencies = [
  "serde",
  "serde_json",
  "zip 3.0.0",
+]
+
+[[package]]
+name = "wordcraft-voice"
+version = "0.18.1"
+dependencies = [
+ "serde",
+ "serde_json",
+ "wordcraft-control-key",
+ "wordcraft-doc",
+ "wordcraft-engine",
 ]
 
 [[package]]

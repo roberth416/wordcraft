@@ -44,6 +44,42 @@ pub fn register(specs: Vec<CommandSpec>) {
     }
 }
 
+/// What an observer does once the command it saw has run: given the session and the result.
+pub type After = Box<dyn FnOnce(&mut Session, &Result<Value, CmdError>)>;
+
+/// An observer of top-level commands (`Session::run`, not commands called inside another): sees
+/// the session and the command before it runs and may return what to do after it (to compare
+/// the two states). It must return `None` fast for commands it doesn't watch.
+pub type Observer = fn(&mut Session, &str, &Value) -> Option<After>;
+
+static OBSERVERS: Mutex<Vec<Observer>> = Mutex::new(Vec::new());
+
+/// Adds an observer of every session's top-level commands (voice profiles learn this way).
+/// The same function twice is kept once.
+pub fn observe(f: Observer) {
+    if let Ok(mut list) = OBSERVERS.lock()
+        && !list.iter().any(|g| std::ptr::fn_addr_eq(*g, f))
+    {
+        list.push(f);
+    }
+}
+
+/// Called by `Session::run` before a command: the observers' after-steps.
+pub(crate) fn before(s: &mut Session, id: &str, params: &Value) -> Vec<After> {
+    let list: Vec<Observer> = match OBSERVERS.lock() {
+        Ok(list) if !list.is_empty() => list.clone(),
+        _ => return Vec::new(),
+    };
+    list.into_iter().filter_map(|f| f(s, id, params)).collect()
+}
+
+/// Called by `Session::run` after a command with what [`before`] returned.
+pub(crate) fn after(steps: Vec<After>, s: &mut Session, result: &Result<Value, CmdError>) {
+    for step in steps {
+        step(s, result);
+    }
+}
+
 /// The fork's engine commands, then every registered extension that doesn't reuse an id in `taken`.
 pub(super) fn specs(taken: &[CommandSpec]) -> Vec<CommandSpec> {
     let mut v = vec![

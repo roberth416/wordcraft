@@ -14,6 +14,7 @@ wordcraft-engine = { workspace = true }
 wordcraft-control-key = { workspace = true }
 wordcraft-secrets = { path = "../secrets" }
 wordcraft-charts = { path = "../charts" }
+wordcraft-voice = { path = "../voice" }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }

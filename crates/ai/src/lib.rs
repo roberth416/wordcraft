@@ -321,6 +321,8 @@ pub fn apply_edits(s: &mut Session, author: &str, edits: &[Edit]) -> CmdResult {
     let (ok, stale) = unchanged(s, edits.iter().map(|e| (&e.path, &e.expect)));
     let mut todo: Vec<&Edit> = edits.iter().filter(|e| ok.contains(&e.path)).collect();
     todo.sort_by(|a, b| (&b.path, b.start).cmp(&(&a.path, a.start)));
+    // Voice profiles learn whether these are kept, edited or rejected.
+    wordcraft_voice::note_proposals(author, todo.iter().map(|e| (e.expect.get(e.start..e.end).unwrap_or("").to_string(), e.text.clone())));
     for e in &todo {
         call(
             s,
@@ -420,11 +422,39 @@ fn rewrite_cmd(s: &mut Session, v: &Value) -> CmdResult {
     let instruction = text_param(v, "instruction", 2000)?.to_string();
     let paras = scope(s, whole(v)?);
     let provider = provider_for(Feature::Edit, v.get("provider").and_then(Value::as_str)).map_err(ai_error)?;
-    let plan = plan_rewrite(provider.as_ref(), &paras, &instruction, None, &mut |_| {}, &Cancel::default()).map_err(ai_error)?;
+    // The active voice profile shapes rewrites (not proofreading, which changes no style).
+    let style = wordcraft_voice::style();
+    let plan = plan_rewrite(provider.as_ref(), &paras, &instruction, style.as_deref(), &mut |_| {}, &Cancel::default()).map_err(ai_error)?;
     let mut out = apply_edits(s, provider.name(), &plan.edits)?;
     out["paragraphsChanged"] = json!(plan.changed);
     out["refused"] = json!(plan.refused);
     Ok(out)
+}
+
+/// Asks `provider` to sum up a voice profile's learned choices as notes the writer can edit.
+/// Blocking. The notes are returned, not saved.
+pub fn suggest_voice_notes(provider: &dyn Provider, profile: &wordcraft_voice::Profile, cancel: &Cancel) -> Result<String, AiError> {
+    let Some(style) = profile.style() else {
+        return Err(AiError::BadReply("this profile has nothing to learn from yet: accept or reject some AI changes first".into()));
+    };
+    let system = "You describe a writer's voice for an editor. From the material given, write 3 to 8 short plain bullet points \
+        (word choice, sentence length, tone, spelling variety, things to avoid). Keep what the writer wrote about themselves. \
+        Reply with the bullet points only.";
+    let reply = provider.complete(&Request::new(system, style, 1024), &mut |_| {}, cancel)?;
+    let notes: String = reply.trim().chars().take(wordcraft_voice::MAX_NOTES).collect();
+    if notes.is_empty() {
+        return Err(AiError::BadReply("the AI sent no notes".into()));
+    }
+    Ok(notes)
+}
+
+fn voice_notes_cmd(_: &mut Session, v: &Value) -> CmdResult {
+    let voices = wordcraft_voice::voices();
+    let i = v.get("profile").and_then(Value::as_u64).map_or(voices.active, |i| i as usize);
+    let profile = voices.profiles.get(i).ok_or_else(|| CmdError::Params("`profile`: no such profile".into()))?;
+    let provider = provider_for(Feature::Voice, v.get("provider").and_then(Value::as_str)).map_err(ai_error)?;
+    let notes = suggest_voice_notes(provider.as_ref(), profile, &Cancel::default()).map_err(ai_error)?;
+    Ok(json!({"notes": notes, "provider": provider.name()}))
 }
 
 /// What an AI proofreading pass asks for: mistakes only, never style.
@@ -487,6 +517,9 @@ pub fn specs() -> Vec<CommandSpec> {
         CommandSpec::new("ai.providers", "AI Providers", "AI", providers_cmd).pure(),
         CommandSpec::new("ai.rewrite", "Rewrite with AI…", "AI › Edit", rewrite_cmd)
             .params(r#"{"instruction": string, "scope"?: "selection" (default; the whole document when nothing is selected) | "document", "provider"?: provider id}"#),
+        CommandSpec::new("ai.voiceNotes", "Suggest Voice Notes", "AI › Voice", voice_notes_cmd)
+            .pure()
+            .params(r#"{"profile"?: index, "provider"?: provider id} (returns notes; voice.update saves them)"#),
         CommandSpec::new("ai.proofread", "Proofread with AI", "AI › Proofread", proofread_cmd)
             .params(r#"{"scope"?: "selection" (default; the whole document when nothing is selected) | "document", "provider"?: provider id}"#),
         CommandSpec::new("ai.review", "Review with AI", "AI › Review", review_cmd)
@@ -552,6 +585,25 @@ mod tests {
         assert!(sent.contains("[¶1] The quick brown fox jumps.") && sent.contains("Make it calmer"));
         s.run("edit.undo", &json!({})).unwrap();
         assert!(changes(&mut s).is_empty(), "one undo step takes the whole rewrite back");
+    }
+
+    #[test]
+    fn the_active_voice_goes_with_rewrites_and_learns_what_was_proposed() {
+        let (_turn, mock) = with_mock(vec![r#"[{"paragraph": 1, "text": "The slow fox."}]"#, r#"[{"paragraph": 1, "text": "The quick fox."}]"#]);
+        let mut voices = wordcraft_voice::Voices::default();
+        voices.profiles[0].notes = "Use British spelling.".into();
+        wordcraft_voice::install(voices, None);
+        let mut s = session("The quick fox.");
+        s.run("ai.rewrite", &json!({"instruction": "Calmer", "scope": "document"})).unwrap();
+        assert!(mock.requests()[0].system.contains("Use British spelling."));
+        s.run("review.rejectByAuthor", &json!({"author": "Claude"})).unwrap();
+        let learned = wordcraft_voice::voices().active().clone();
+        assert_eq!(learned.rejected, 1, "{:?}", learned.examples);
+        assert_eq!((learned.examples[0].before.as_str(), learned.examples[0].proposed.as_str()), ("quick", "slow"));
+        // Proofreading changes no style, so the voice isn't sent with it.
+        s.run("ai.proofread", &json!({"scope": "document"})).unwrap();
+        assert!(!mock.requests()[1].system.contains("British"));
+        wordcraft_voice::install(wordcraft_voice::Voices::default(), None);
     }
 
     #[test]
