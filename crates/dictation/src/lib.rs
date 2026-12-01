@@ -505,7 +505,7 @@ mod tests {
         let bytes = std::fs::read(wav).unwrap();
         // The data chunk: 16-bit little-endian samples after "data" and its length.
         let at = bytes.windows(4).position(|w| w == b"data").expect("a data chunk") + 8;
-        let samples: Vec<f32> = bytes[at..].chunks_exact(2).map(|c| f32::from(i16::from_le_bytes([c[0], c[1]])) / 32768.0).collect();
+        let samples: Vec<f32> = bytes[at..].as_chunks::<2>().0.iter().map(|c| f32::from(i16::from_le_bytes(*c)) / 32768.0).collect();
         let model = Model::BaseEn.installed().expect("the base.en model");
         let t = Transcriber::load(&model).unwrap();
         let text = t.transcribe(&samples, None).unwrap();

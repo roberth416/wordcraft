@@ -54,8 +54,21 @@ Keep this list current with each change.
 | `apps/wordcraft-cli/Cargo.toml`, `apps/wordcraft-cli/src/main.rs` | Installs the saved proofing engines |
 | `xtask/src/layers.rs` | `proofing` (layer 1), `charts` (layer 5, before `ai`) |
 
+## Milestone 3: voice profiles and dictation
+
+| File | Change |
+| --- | --- |
+| `crates/engine/src/session/run.rs` | `Session::run` calls `cmd::fork::before`/`after` around each top-level command (observers; none: no effect) |
+| `crates/ui-egui/Cargo.toml` | Depends on `wordcraft-voice`; `wordcraft-dictation` on the desktop only |
+| `crates/ui-egui/src/lib.rs` | `mod dictation_ui` (desktop only) |
+| `crates/ui-egui/src/app.rs` | `logic` ticks dictation (desktop only) |
+| `crates/ui-egui/src/app/command_board.rs`, `crates/ui-egui/src/ribbon/tests.rs` | Tests no longer expect `tools.dictate` to be an unimplemented placeholder |
+| `apps/wordcraft-cli/Cargo.toml`, `apps/wordcraft-cli/src/main.rs` | Installs voice profiles |
+| `xtask/src/layers.rs` | `dictation` (layer 1), `voice` (layer 5, before `ai`) |
+
 ## Fork-only files (no conflicts possible)
 
+`crates/voice/`, `crates/dictation/`, `crates/ui-egui/src/dictation_ui.rs`,
 `crates/proofing/`, `crates/charts/`,
 `crates/ai/`, `crates/secrets/`, `crates/engine/src/cmd/fork.rs`, `crates/ui-egui/src/ai_ui.rs`,
 `crates/ui-egui/src/google_drive.rs`, `crates/ui-egui/icons/aiSpark.svg`,

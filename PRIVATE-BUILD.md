@@ -65,6 +65,39 @@ go there) and **Settings**.
   keys from the keychain or from the environment variable a provider names in `keyEnv`.
 - The web build has no AI features.
 
+## Voice profiles
+
+The AI pane's **Voice** part describes how you write, and every AI rewrite is written in that
+voice (proofreading isn't: it changes no style).
+
+- **Your notes**: type how you write ("short sentences, British spelling"), or click **Suggest
+  notes from my choices** to have the AI draft them from what it learned; nothing is saved until
+  you click Save.
+- **What it learns**: each AI change you keep, edit before keeping, or reject. Only changes by
+  an AI provider's name count, never yours or other people's. The last 10 are listed with
+  **Forget**; **Learning: on/off** stops it; **Reset what it learned** clears it.
+- **Profiles**: make several (letters, fiction) and switch between them.
+- Kept in `voice.json` in the settings folder, on this computer only. Learned examples hold short
+  snippets (160 characters at most, 40 per profile) of the text concerned; reset to remove them.
+- Scripts: `voice.profiles`, `voice.update`, `voice.reset`, `voice.forget`, `voice.add`,
+  `voice.remove`, `voice.activate`, `ai.voiceNotes`.
+
+## Dictation (desktop only)
+
+**Hold F5** while WordCraft is focused (fn+F5 on a Mac laptop), or click **Home › Dictate**
+once to start and again to stop, and speak. [Whisper](https://github.com/ggml-org/whisper.cpp)
+writes it at the cursor, on this computer: the audio stays in memory and is dropped once
+written down, and nothing is sent anywhere.
+
+- The first time, it offers to download a speech model (Base, 142 MB; Tiny and Small too) from
+  the whisper.cpp project on Hugging Face, only when you click Download, and keeps it only if its
+  checksum matches. Models live in `models/` in the settings folder; AI pane › Voice ›
+  Dictation picks, downloads or deletes them (`dictation.json`).
+- **AI clean-up** (off by default): your dictation provider then fixes punctuation, capitals,
+  filler words and mis-heard words in what you said, as tracked changes you accept or reject.
+- macOS asks once for microphone access (for Terminal when run with `cargo run`).
+- Building it needs CMake (`brew install cmake`). The web version has no dictation.
+
 ## Proofing
 
 Two engines check as you type, each switched on or off in Review › Proofing (saved as

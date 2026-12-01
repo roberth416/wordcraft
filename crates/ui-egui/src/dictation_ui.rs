@@ -308,7 +308,7 @@ fn badge(ctx: &egui::Context) {
         return;
     }
     ctx.request_repaint_after(Duration::from_millis(100));
-    egui::Area::new(egui::Id::new("wordcraft-dictation-badge"))
+    egui::Area::new(egui::Id::unique("wordcraft-dictation-badge"))
         .anchor(egui::Align2::CENTER_BOTTOM, egui::vec2(0.0, -56.0))
         .order(egui::Order::Foreground)
         .show(ctx, |ui| {
