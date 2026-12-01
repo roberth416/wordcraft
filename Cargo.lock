@@ -12229,6 +12229,7 @@ dependencies = [
  "wordcraft-render",
  "wordcraft-secrets",
  "wordcraft-validate",
+ "wordcraft-voice",
  "wordcraft-zotero",
 ]
 
@@ -12501,6 +12502,7 @@ dependencies = [
  "wordcraft-proofing",
  "wordcraft-render",
  "wordcraft-secrets",
+ "wordcraft-voice",
  "wordcraft-zotero",
  "zbus",
 ]

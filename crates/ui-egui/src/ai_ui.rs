@@ -34,6 +34,7 @@ pub enum Part {
     Review,
     Ask,
     Chart,
+    Voice,
     Settings,
 }
 
@@ -45,6 +46,7 @@ impl Part {
             "review" | "proofread" => Some(Self::Review),
             "ask" => Some(Self::Ask),
             "chart" => Some(Self::Chart),
+            "voice" => Some(Self::Voice),
             "settings" => Some(Self::Settings),
             _ => None,
         }
@@ -65,6 +67,7 @@ enum Done {
     Review(Result<(String, Vec<CommentPlan>), AiError>),
     Ask(String, Result<(String, String, Vec<Citation>), AiError>),
     Chart(Result<(String, wordcraft_ai::chart::ChartPlan), AiError>),
+    VoiceNotes(Result<String, AiError>),
     Test(String, Result<String, AiError>),
 }
 
@@ -103,6 +106,8 @@ pub struct AiUi {
     instruction: String,
     question: String,
     chart_request: String,
+    /// The Voice part's notes being edited (`None`: showing the saved notes).
+    voice_notes: Option<String>,
     turns: Vec<Turn>,
     /// A provider chosen in the pane for this window, over the per-feature choice.
     provider: Option<String>,
@@ -121,6 +126,11 @@ pub fn install() {
         wordcraft_ai::register();
         if wordcraft_ai::runtime().is_none() {
             wordcraft_ai::install(wordcraft_ai::Runtime { settings: AiSettings::load(), secrets: Arc::new(Keychain), fixed: None });
+        }
+        // Voice profiles, learning from changes by the providers' names.
+        wordcraft_voice::install(wordcraft_voice::Voices::load(), wordcraft_voice::Voices::file());
+        if let Some(rt) = wordcraft_ai::runtime() {
+            wordcraft_voice::add_ai_authors(rt.settings.providers.iter().map(|p| p.name.as_str()));
         }
     });
 }
@@ -147,6 +157,7 @@ fn feature_of(what: &str) -> Feature {
         "ask" => Feature::Ask,
         "proofread" => Feature::Proofread,
         "chart" => Feature::Charts,
+        "voiceNotes" => Feature::Voice,
         _ => Feature::Edit,
     }
 }
@@ -170,6 +181,9 @@ fn start(app: &mut WordApp, what: &'static str, ctx: &egui::Context) {
     // A chart reads the cursor's table, else the selection or document, as text.
     let chart_context = if what == "chart" { wordcraft_ai::chart::context(&app.session) } else { String::new() };
     let chart_request = app.ai.chart_request.trim().to_string();
+    // The active voice shapes rewrites; its notes are summed up from the profile shown.
+    let style = wordcraft_voice::style();
+    let voice = wordcraft_voice::voices().active().clone();
     let instruction = app.ai.instruction.clone();
     let question = app.ai.question.trim().to_string();
     let history: Vec<(String, String)> = app.ai.turns.iter().map(|t| (t.question.clone(), t.answer.clone())).collect();
@@ -206,9 +220,10 @@ fn start(app: &mut WordApp, what: &'static str, ctx: &egui::Context) {
                     author,
                     p.complete(&wordcraft_ai::Request::new("Reply with the single word: ready", "Are you there?", 16), &mut |_| {}, &worker_cancel),
                 ),
-                _ => {
-                    Done::Rewrite(wordcraft_ai::plan_rewrite(p, &paras, &instruction, None, &mut on_text, &worker_cancel).map(|plan| (author, plan)))
-                }
+                "voiceNotes" => Done::VoiceNotes(wordcraft_ai::suggest_voice_notes(p, &voice, &worker_cancel)),
+                _ => Done::Rewrite(
+                    wordcraft_ai::plan_rewrite(p, &paras, &instruction, style.as_deref(), &mut on_text, &worker_cancel).map(|plan| (author, plan)),
+                ),
             };
             let _ = tx.send(Msg::Done(done));
             repaint.request_repaint();
@@ -222,7 +237,23 @@ fn start(app: &mut WordApp, what: &'static str, ctx: &egui::Context) {
     }
     #[cfg(target_arch = "wasm32")]
     {
-        let _ = (tx, rx, cancel, provider, paras, instruction, question, history, worker_cancel, repaint, name, chart_context, chart_request);
+        let _ = (
+            tx,
+            rx,
+            cancel,
+            provider,
+            paras,
+            instruction,
+            question,
+            history,
+            worker_cancel,
+            repaint,
+            name,
+            chart_context,
+            chart_request,
+            style,
+            voice,
+        );
         app.ai.status = Some((true, tl!("AI isn't available in the web version.").to_owned()));
     }
 }
@@ -288,11 +319,20 @@ pub fn tick(app: &mut WordApp) {
                 said
             })
         }
+        Done::VoiceNotes(Ok(notes)) => {
+            app.ai.voice_notes = Some(notes);
+            Ok(tl!("Suggested notes are in the box: edit them, then Save.").to_owned())
+        }
         Done::Test(author, Ok(_)) => Ok(crate::i18n::fmt(tl!("{author} answered: the connection works."), &[("author", &author)])),
         Done::Rewrite(Ok(_)) | Done::Review(Ok(_)) | Done::Chart(Ok(_)) => {
             Err(tl!("The document in this window changed, so nothing was applied.").to_owned())
         }
-        Done::Rewrite(Err(e)) | Done::Review(Err(e)) | Done::Ask(_, Err(e)) | Done::Chart(Err(e)) | Done::Test(_, Err(e)) => Err(e.to_string()),
+        Done::Rewrite(Err(e))
+        | Done::Review(Err(e))
+        | Done::Ask(_, Err(e))
+        | Done::Chart(Err(e))
+        | Done::VoiceNotes(Err(e))
+        | Done::Test(_, Err(e)) => Err(e.to_string()),
     };
     app.ai.status = match outcome {
         Ok(text) if text.is_empty() => None,
@@ -314,9 +354,14 @@ pub fn pane(app: &mut WordApp, ui: &mut Ui) {
         return;
     }
     Row::new().wrap(true).show(ui, |ui, _| {
-        for (part, label) in
-            [(Part::Rewrite, "Rewrite"), (Part::Review, "Review"), (Part::Ask, "Ask"), (Part::Chart, "Chart"), (Part::Settings, "Settings")]
-        {
+        for (part, label) in [
+            (Part::Rewrite, "Rewrite"),
+            (Part::Review, "Review"),
+            (Part::Ask, "Ask"),
+            (Part::Chart, "Chart"),
+            (Part::Voice, "Voice"),
+            (Part::Settings, "Settings"),
+        ] {
             let label = if app.ai.part == part { format!("• {}", tl!(label)) } else { tl!(label).to_owned() };
             if Button::new(label).show(ui).clicked() {
                 app.ai.part = part;
@@ -331,6 +376,7 @@ pub fn pane(app: &mut WordApp, ui: &mut Ui) {
         Part::Review => review(app, ui, &ctx),
         Part::Ask => ask(app, ui, &ctx),
         Part::Chart => chart(app, ui, &ctx),
+        Part::Voice => voice(app, ui, &ctx),
         Part::Settings => settings(app, ui, &ctx),
     }
     progress(app, ui);
@@ -414,6 +460,105 @@ fn review(app: &mut WordApp, ui: &mut Ui, ctx: &egui::Context) {
     if Button::new(label.to_owned()).enabled(!busy(app)).show(ui).clicked() {
         start(app, "review", ctx);
     }
+}
+
+/// The Voice part: the active profile's notes and what it learned, and the profiles.
+fn voice(app: &mut WordApp, ui: &mut Ui, ctx: &egui::Context) {
+    let voices = wordcraft_voice::voices();
+    let profile = voices.active().clone();
+    Text::new(
+        tl!("Your voice goes with every AI rewrite. It learns from the AI changes you keep, edit or reject; your own and other people's changes are never used.")
+            .to_owned(),
+    )
+    .show(ui);
+    if voices.profiles.len() > 1 {
+        let entries: Vec<Entry<String>> = voices.profiles.iter().enumerate().map(|(i, p)| Entry::new(i.to_string(), p.name.clone())).collect();
+        if let Some(picked) = Select::new(tl!("Profile:"), Bind::given(voices.active.to_string()), &entries).show(ui).value().cloned()
+            && let Ok(i) = picked.parse::<usize>()
+            && i != voices.active
+        {
+            let _ = app.run("voice.activate", json!({"profile": i}));
+            app.ai.voice_notes = None;
+        }
+    }
+    Text::new(crate::i18n::fmt(
+        tl!("{name}: kept {kept}, edited {edited}, rejected {rejected}."),
+        &[
+            ("name", &profile.name),
+            ("kept", &profile.kept.to_string()),
+            ("edited", &profile.edited.to_string()),
+            ("rejected", &profile.rejected.to_string()),
+        ],
+    ))
+    .show(ui);
+    let mut notes = app.ai.voice_notes.clone().unwrap_or_else(|| profile.notes.clone());
+    TextField::new(tl!("How you write"), Bind::bound(&mut notes))
+        .lines(4)
+        .max_lines(12)
+        .placeholder(tl!("e.g. Short sentences. Plain words. British spelling. No exclamation marks.").to_owned())
+        .show(ui);
+    if notes != profile.notes || app.ai.voice_notes.is_some() {
+        app.ai.voice_notes = Some(notes);
+    }
+    let edited = app.ai.voice_notes.as_ref().is_some_and(|n| *n != profile.notes);
+    Row::new().wrap(true).show(ui, |ui, _| {
+        if Button::new(tl!("Save").to_owned()).enabled(edited).show(ui).clicked()
+            && let Some(n) = app.ai.voice_notes.take()
+        {
+            app.ai.status = app.run("voice.update", json!({"notes": n})).err().map(|e| (true, e));
+        }
+        let has_examples = !profile.examples.is_empty();
+        if Button::new(tl!("Suggest notes from my choices").to_owned()).enabled(has_examples && !busy(app)).show(ui).clicked() {
+            start(app, "voiceNotes", ctx);
+        }
+        let learn = if profile.learn { tl!("Learning: on") } else { tl!("Learning: off") };
+        if Button::new(learn.to_owned()).show(ui).clicked() {
+            let _ = app.run("voice.update", json!({"learn": !profile.learn}));
+        }
+    });
+    if !profile.examples.is_empty() {
+        Section::fixed(tl!("Learned from").to_owned()).show(ui, |ui, _| {
+            let mut forget = None;
+            let start = profile.examples.len().saturating_sub(10);
+            for (i, e) in profile.examples.iter().enumerate().skip(start).rev() {
+                let line = match e.choice {
+                    wordcraft_voice::Choice::Kept => format!("✓ “{}” → “{}”", e.before, e.proposed),
+                    wordcraft_voice::Choice::Edited => format!("✎ “{}” → “{}”", e.proposed, e.after),
+                    wordcraft_voice::Choice::Rejected => format!("✗ “{}” → “{}”", e.before, e.proposed),
+                };
+                Row::new().wrap(true).show(ui, |ui, _| {
+                    Text::new(line.clone()).show(ui);
+                    if Button::new(tl!("Forget").to_owned()).show(ui).clicked() {
+                        forget = Some(i);
+                    }
+                });
+            }
+            if let Some(i) = forget {
+                let _ = app.run("voice.forget", json!({"example": i}));
+            }
+        });
+    }
+    Section::fixed(tl!("Profiles").to_owned()).show(ui, |ui, _| {
+        Row::new().wrap(true).show(ui, |ui, _| {
+            if Button::new(tl!("New profile").to_owned()).show(ui).clicked() {
+                let name = crate::i18n::fmt(tl!("Voice {n}"), &[("n", &(voices.profiles.len() + 1).to_string())]);
+                let _ = app.run("voice.add", json!({"name": name}));
+                app.ai.voice_notes = None;
+            }
+            if Button::new(tl!("Reset what it learned").to_owned())
+                .enabled(!profile.examples.is_empty() || profile.kept + profile.edited + profile.rejected > 0)
+                .show(ui)
+                .clicked()
+            {
+                let _ = app.run("voice.reset", json!({}));
+            }
+            if voices.profiles.len() > 1 && Button::new(tl!("Delete profile").to_owned()).show(ui).clicked() {
+                let _ = app.run("voice.remove", json!({"profile": voices.active}));
+                app.ai.voice_notes = None;
+            }
+        });
+        Text::new(tl!("Kept on this computer only, in voice.json in the settings folder.").to_owned()).show(ui);
+    });
 }
 
 fn chart(app: &mut WordApp, ui: &mut Ui, ctx: &egui::Context) {
@@ -532,6 +677,7 @@ fn progress(app: &mut WordApp, ui: &mut Ui) {
         "test" => tl!("Testing the connection"),
         "proofread" => tl!("Proofreading"),
         "chart" => tl!("Building a chart"),
+        "voiceNotes" => tl!("Summing up your voice"),
         _ => tl!("Rewriting"),
     };
     Text::new(crate::i18n::fmt(tl!("{what} with {author}…"), &[("what", what), ("author", &job.provider)])).show(ui);

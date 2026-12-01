@@ -1066,6 +1066,8 @@ fn main() -> ExitCode {
     });
     // The proofing engines chosen in the app (built-in checker, Harper).
     wordcraft_proofing::install(wordcraft_proofing::Engines::load());
+    // Voice profiles: rewrites use the active one; accepting or rejecting AI changes teaches it.
+    wordcraft_voice::install(wordcraft_voice::Voices::load(), wordcraft_voice::Voices::file());
     if let Some(source) = wordcraft_engine::packs::index_override() {
         eprintln!("wordcraft-cli: Language packs come from a test source: {source}");
     }

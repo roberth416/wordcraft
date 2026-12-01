@@ -22,6 +22,7 @@ wordcraft-mcp = { workspace = true }
 wordcraft-ai = { path = "../../crates/ai" }
 wordcraft-secrets = { path = "../../crates/secrets" }
 wordcraft-proofing = { path = "../../crates/proofing" }
+wordcraft-voice = { path = "../../crates/voice" }
 wordcraft-zotero = { workspace = true }
 wordcraft-validate = { workspace = true }
 serde_json = { workspace = true }
