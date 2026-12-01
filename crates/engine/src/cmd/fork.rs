@@ -55,6 +55,9 @@ pub(super) fn specs(taken: &[CommandSpec]) -> Vec<CommandSpec> {
             .params(r#"{"author": string}"#),
         CommandSpec::new("review.rejectByAuthor", "Reject Changes by Author", "Review › Changes", |s, v| by_author(s, v, false))
             .params(r#"{"author": string}"#),
+        CommandSpec::new("proof.engines", "Proofing Engines", "Review › Proofing", proof_engines)
+            .pure()
+            .params(r#"{"builtin"?: bool, "harper"?: bool, "save"?: bool (default true)} (no params: which engines are on)"#),
     ];
     if let Ok(list) = EXTENSIONS.lock() {
         for spec in list.iter() {
@@ -90,7 +93,12 @@ fn author_param(v: &Value) -> Result<Option<String>, CmdError> {
 
 /// Runs `f` as `author` (when given) and, with `track`, with Track Changes on; puts both back
 /// afterwards whatever `f` returned.
-fn as_author<T>(s: &mut Session, author: Option<String>, track: bool, f: impl FnOnce(&mut Session) -> Result<T, CmdError>) -> Result<T, CmdError> {
+pub fn as_author<T>(
+    s: &mut Session,
+    author: Option<String>,
+    track: bool,
+    f: impl FnOnce(&mut Session) -> Result<T, CmdError>,
+) -> Result<T, CmdError> {
     let previous_author = author.map(|a| std::mem::replace(&mut s.author, a));
     let previous_track = s.doc.settings.track_changes;
     if track {
@@ -104,6 +112,22 @@ fn as_author<T>(s: &mut Session, author: Option<String>, track: bool, f: impl Fn
         s.author = a;
     }
     out
+}
+
+/// Marks the selection (what a command just inserted, such as a chart) as a tracked insertion
+/// by the session's author. For insertions whose own command doesn't record one: upstream's
+/// `insert.chart` adds its chart untracked even with Track Changes on.
+pub fn mark_inserted(s: &mut Session) -> Result<(), CmdError> {
+    let (a, b) = s.sel.ordered();
+    if a == b {
+        return Ok(());
+    }
+    let rid = super::new_revision(s, wordcraft_doc::RevisionKind::Insert);
+    s.doc.format_range(&a, &b, &|p| {
+        p.ins = Some(rid);
+        p.del = None;
+    })?;
+    Ok(())
 }
 
 /// A position parameter that names a real place: an existing paragraph and a character boundary.
@@ -195,6 +219,29 @@ fn by_author(s: &mut Session, v: &Value, accept: bool) -> CmdResult {
     Ok(json!({"author": author, "resolved": resolved, "accepted": accept}))
 }
 
+/// `proof.engines`: switch the built-in checker and Harper on or off (saved to
+/// `proofing.json` unless `save` is false), then re-proof. No params: which are on.
+fn proof_engines(s: &mut Session, v: &Value) -> CmdResult {
+    let flag = |key: &str| match v.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::Bool(b)) => Ok(Some(*b)),
+        Some(_) => Err(CmdError::Params(format!("`{key}`: true or false"))),
+    };
+    let (builtin, harper) = (flag("builtin")?, flag("harper")?);
+    let save = flag("save")?.unwrap_or(true);
+    let mut e = wordcraft_proofing::engines();
+    if builtin.is_some() || harper.is_some() {
+        e.builtin = builtin.unwrap_or(e.builtin);
+        e.harper = harper.unwrap_or(e.harper);
+        wordcraft_proofing::install(e);
+        if save {
+            e.save().map_err(|err| CmdError::Failed(format!("couldn't save the proofing engines: {err}")))?;
+        }
+        s.relayout();
+    }
+    Ok(json!({"builtin": e.builtin, "harper": e.harper}))
+}
+
 #[cfg(test)]
 mod tests {
     use serde_json::json;
@@ -209,6 +256,15 @@ mod tests {
 
     fn pos(off: usize) -> serde_json::Value {
         json!({"block": 0, "off": off})
+    }
+
+    #[test]
+    fn proof_engines_reports_and_checks_its_params() {
+        // Only reads the switches: flipping them here would race other tests' proofing.
+        let mut s = session("Text.");
+        let on = s.run("proof.engines", &json!({})).unwrap();
+        assert_eq!(on["builtin"], json!(wordcraft_proofing::engines().builtin));
+        assert!(s.run("proof.engines", &json!({"harper": "yes"})).is_err());
     }
 
     fn changes(s: &mut Session) -> Vec<serde_json::Value> {

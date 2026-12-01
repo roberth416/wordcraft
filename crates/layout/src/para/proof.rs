@@ -47,7 +47,8 @@ pub fn paragraph_issues(
     let text = proof_text(p);
     let spans: Vec<(std::ops::Range<usize>, wordcraft_proof::ProofLang)> = runs.iter().map(|r| (r.range.clone(), r.lang)).collect();
     let skipped = skipped_ranges(runs);
-    let issues = wordcraft_proof::check_text_with(&text, &spans, spelling, grammar, list_item);
+    // Private build: every proofing engine that is on (built-in, Harper).
+    let issues = wordcraft_proofing::issues(&text, &spans, spelling, grammar, list_item);
     if skipped.is_empty() {
         return issues;
     }

@@ -1064,6 +1064,8 @@ fn main() -> ExitCode {
         secrets: std::sync::Arc::new(wordcraft_secrets::Keychain),
         fixed: None,
     });
+    // The proofing engines chosen in the app (built-in checker, Harper).
+    wordcraft_proofing::install(wordcraft_proofing::Engines::load());
     if let Some(source) = wordcraft_engine::packs::index_override() {
         eprintln!("wordcraft-cli: Language packs come from a test source: {source}");
     }

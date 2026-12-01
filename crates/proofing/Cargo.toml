@@ -1,0 +1,18 @@
+[package]
+name = "wordcraft-proofing"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Proofing engines for the private build: the built-in checker and Harper, each switched on or off"
+
+[lints]
+workspace = true
+
+[dependencies]
+wordcraft-proof = { workspace = true }
+wordcraft-control-key = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+# Harper (Automattic, Apache-2.0): English grammar, style and spelling rules, all local.
+# No thesaurus: it is only for synonym suggestions and adds megabytes.
+harper-core = { version = "3.2", default-features = false, features = ["concurrent"] }
