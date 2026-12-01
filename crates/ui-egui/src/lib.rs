@@ -81,6 +81,8 @@ mod undo_marks;
 pub mod updates_ui;
 // Private build: the AI pane.
 pub mod ai_ui;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod dictation_ui;
 pub mod widgets;
 pub mod window_geometry;
 mod window_ui;

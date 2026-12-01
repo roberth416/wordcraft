@@ -1,0 +1,24 @@
+[package]
+name = "wordcraft-dictation"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Dictation for the private build: local Whisper speech-to-text, microphone capture, speech models"
+
+[lints]
+workspace = true
+
+[dependencies]
+wordcraft-control-key = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+# Desktop only: the web build has no dictation (the crate compiles to settings and helpers).
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# whisper.cpp (MIT) through whisper-rs (Unlicense): speech to text on this computer.
+whisper-rs = "0.16"
+# Microphone capture (Apache-2.0).
+cpal = "0.18"
+# Model downloads, only when the user clicks Download; checked against the published SHA-1.
+ureq = "3"
+sha1 = { workspace = true }

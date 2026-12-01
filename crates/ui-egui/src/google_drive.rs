@@ -82,6 +82,10 @@ pub fn detect() -> Option<DriveFolder> {
         let root = PathBuf::from(dir);
         return root.is_dir().then_some(DriveFolder { root, account: None });
     }
+    // Tests never look at the real Drive of whoever runs them: only a folder they name.
+    if cfg!(test) {
+        return None;
+    }
     platform_candidates().into_iter().next()
 }
 

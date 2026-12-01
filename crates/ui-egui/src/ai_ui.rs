@@ -108,6 +108,8 @@ pub struct AiUi {
     chart_request: String,
     /// The Voice part's notes being edited (`None`: showing the saved notes).
     voice_notes: Option<String>,
+    /// Text just dictated, for an AI clean-up of the paragraph it went into.
+    cleanup_text: String,
     turns: Vec<Turn>,
     /// A provider chosen in the pane for this window, over the per-feature choice.
     provider: Option<String>,
@@ -129,6 +131,9 @@ pub fn install() {
         }
         // Voice profiles, learning from changes by the providers' names.
         wordcraft_voice::install(wordcraft_voice::Voices::load(), wordcraft_voice::Voices::file());
+        // Dictation (Home › Dictate, hold F5): desktop only.
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::dictation_ui::install();
         if let Some(rt) = wordcraft_ai::runtime() {
             wordcraft_voice::add_ai_authors(rt.settings.providers.iter().map(|p| p.name.as_str()));
         }
@@ -156,6 +161,7 @@ fn feature_of(what: &str) -> Feature {
         "review" => Feature::Review,
         "ask" => Feature::Ask,
         "proofread" => Feature::Proofread,
+        "cleanup" => Feature::Dictation,
         "chart" => Feature::Charts,
         "voiceNotes" => Feature::Voice,
         _ => Feature::Edit,
@@ -177,7 +183,14 @@ fn start(app: &mut WordApp, what: &'static str, ctx: &egui::Context) {
             return;
         }
     };
-    let paras = wordcraft_ai::scope(&app.session, what == "ask");
+    let mut paras = wordcraft_ai::scope(&app.session, what == "ask");
+    let mut instruction_override = None;
+    if what == "cleanup" {
+        // Only the paragraph the dictation went into.
+        let here = app.session.sel.focus.path.clone();
+        paras.retain(|p| p.path == here);
+        instruction_override = Some(wordcraft_ai::dictation_cleanup_instruction(&app.ai.cleanup_text));
+    }
     // A chart reads the cursor's table, else the selection or document, as text.
     let chart_context = if what == "chart" { wordcraft_ai::chart::context(&app.session) } else { String::new() };
     let chart_request = app.ai.chart_request.trim().to_string();
@@ -221,6 +234,10 @@ fn start(app: &mut WordApp, what: &'static str, ctx: &egui::Context) {
                     p.complete(&wordcraft_ai::Request::new("Reply with the single word: ready", "Are you there?", 16), &mut |_| {}, &worker_cancel),
                 ),
                 "voiceNotes" => Done::VoiceNotes(wordcraft_ai::suggest_voice_notes(p, &voice, &worker_cancel)),
+                "cleanup" => Done::Rewrite(
+                    wordcraft_ai::plan_rewrite(p, &paras, instruction_override.as_deref().unwrap_or_default(), None, &mut on_text, &worker_cancel)
+                        .map(|plan| (author, plan)),
+                ),
                 _ => Done::Rewrite(
                     wordcraft_ai::plan_rewrite(p, &paras, &instruction, style.as_deref(), &mut on_text, &worker_cancel).map(|plan| (author, plan)),
                 ),
@@ -253,6 +270,7 @@ fn start(app: &mut WordApp, what: &'static str, ctx: &egui::Context) {
             chart_request,
             style,
             voice,
+            instruction_override,
         );
         app.ai.status = Some((true, tl!("AI isn't available in the web version.").to_owned()));
     }
@@ -462,6 +480,18 @@ fn review(app: &mut WordApp, ui: &mut Ui, ctx: &egui::Context) {
     }
 }
 
+/// Asks the dictation provider to tidy `dictated` in the cursor's paragraph, as tracked changes.
+/// `Err`: why it can't (no provider, or another AI request running).
+pub fn start_cleanup(app: &mut WordApp, ctx: &egui::Context, dictated: String) -> Result<(), String> {
+    if busy(app) {
+        return Err(tl!("Another AI request is running, so the dictation wasn't tidied.").to_owned());
+    }
+    wordcraft_ai::provider_for(Feature::Dictation, app.ai.provider.as_deref()).map_err(|e| e.to_string())?;
+    app.ai.cleanup_text = dictated;
+    start(app, "cleanup", ctx);
+    Ok(())
+}
+
 /// The Voice part: the active profile's notes and what it learned, and the profiles.
 fn voice(app: &mut WordApp, ui: &mut Ui, ctx: &egui::Context) {
     let voices = wordcraft_voice::voices();
@@ -522,9 +552,15 @@ fn voice(app: &mut WordApp, ui: &mut Ui, ctx: &egui::Context) {
             let start = profile.examples.len().saturating_sub(10);
             for (i, e) in profile.examples.iter().enumerate().skip(start).rev() {
                 let line = match e.choice {
-                    wordcraft_voice::Choice::Kept => format!("✓ “{}” → “{}”", e.before, e.proposed),
-                    wordcraft_voice::Choice::Edited => format!("✎ “{}” → “{}”", e.proposed, e.after),
-                    wordcraft_voice::Choice::Rejected => format!("✗ “{}” → “{}”", e.before, e.proposed),
+                    wordcraft_voice::Choice::Kept => {
+                        crate::i18n::fmt(tl!("Kept: \"{before}\" became \"{after}\""), &[("before", &e.before), ("after", &e.proposed)])
+                    }
+                    wordcraft_voice::Choice::Edited => {
+                        crate::i18n::fmt(tl!("Edited: \"{before}\" to \"{after}\""), &[("before", &e.proposed), ("after", &e.after)])
+                    }
+                    wordcraft_voice::Choice::Rejected => {
+                        crate::i18n::fmt(tl!("Rejected: \"{before}\" as \"{after}\""), &[("before", &e.before), ("after", &e.proposed)])
+                    }
                 };
                 Row::new().wrap(true).show(ui, |ui, _| {
                     Text::new(line.clone()).show(ui);
@@ -559,6 +595,8 @@ fn voice(app: &mut WordApp, ui: &mut Ui, ctx: &egui::Context) {
         });
         Text::new(tl!("Kept on this computer only, in voice.json in the settings folder.").to_owned()).show(ui);
     });
+    #[cfg(not(target_arch = "wasm32"))]
+    crate::dictation_ui::settings_section(ui);
 }
 
 fn chart(app: &mut WordApp, ui: &mut Ui, ctx: &egui::Context) {
@@ -678,6 +716,7 @@ fn progress(app: &mut WordApp, ui: &mut Ui) {
         "proofread" => tl!("Proofreading"),
         "chart" => tl!("Building a chart"),
         "voiceNotes" => tl!("Summing up your voice"),
+        "cleanup" => tl!("Tidying your dictation"),
         _ => tl!("Rewriting"),
     };
     Text::new(crate::i18n::fmt(tl!("{what} with {author}…"), &[("what", what), ("author", &job.provider)])).show(ui);

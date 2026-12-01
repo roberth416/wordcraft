@@ -457,6 +457,17 @@ fn voice_notes_cmd(_: &mut Session, v: &Value) -> CmdResult {
     Ok(json!({"notes": notes, "provider": provider.name()}))
 }
 
+/// What an AI clean-up of dictated text asks for: the dictated words only, as dictation leaves
+/// them (no punctuation, filler words, mis-heard words).
+pub fn dictation_cleanup_instruction(dictated: &str) -> String {
+    let dictated: String = dictated.chars().take(4000).collect();
+    format!(
+        "This paragraph contains text the writer just dictated by voice: «{dictated}». Clean up only that dictated part: \
+punctuation, capital letters, obvious mis-heard words, and filler words (um, uh, you know). Keep the writer's words and \
+order otherwise, and leave the rest of the paragraph exactly as it is."
+    )
+}
+
 /// What an AI proofreading pass asks for: mistakes only, never style.
 pub const PROOFREAD_INSTRUCTION: &str = "Proofread: fix spelling, grammar, punctuation, capitalization and repeated or missing words only. \
 Do not rephrase, restyle, shorten or reorder anything, and leave a paragraph with no mistakes exactly as it is.";

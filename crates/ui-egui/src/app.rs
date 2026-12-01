@@ -333,6 +333,8 @@ impl WordApp {
         updates_ui::tick(self, ctx);
         crate::language_packs::tick(self);
         crate::ai_ui::tick(self);
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::dictation_ui::tick(self, ctx);
         // PDFs and prints show a page reference or a REF to a missing bookmark in the
         // interface's language, as Word prints them in its own.
         wordcraft_engine::set_bookmark_error(i18n::tr(lang, "Error! Bookmark not defined."));

@@ -40,6 +40,7 @@ pub const TABLE: &[(&str, Class)] = &[
     ("secrets", Class::Standalone),
     ("doc", Class::Layer(1)),
     ("proofing", Class::Layer(1)),
+    ("dictation", Class::Layer(1)),
     ("fonts", Class::Layer(1)),
     ("layout", Class::Layer(2)),
     ("docx", Class::Layer(2)),
