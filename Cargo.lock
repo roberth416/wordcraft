@@ -12333,6 +12333,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "wordcraft-brand"
+version = "0.18.1"
+dependencies = [
+ "serde",
+ "serde_json",
+ "wordcraft-control-key",
+ "wordcraft-doc",
+ "wordcraft-engine",
+ "wordcraft-proofing",
+]
+
+[[package]]
 name = "wordcraft-charts"
 version = "0.18.1"
 dependencies = [
@@ -12583,6 +12595,7 @@ version = "0.18.1"
 dependencies = [
  "craft-proof",
  "harper-core",
+ "regex",
  "serde",
  "serde_json",
  "wordcraft-control-key",

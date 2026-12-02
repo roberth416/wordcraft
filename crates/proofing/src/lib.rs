@@ -73,7 +73,7 @@ impl Engines {
 
 static BUILTIN: AtomicBool = AtomicBool::new(true);
 static HARPER: AtomicBool = AtomicBool::new(false);
-static GENERATION: AtomicU64 = AtomicU64::new(0);
+pub(crate) static GENERATION: AtomicU64 = AtomicU64::new(0);
 
 /// Switch the engines to `e` (not saved; see [`Engines::save`]). Cached proofing results are
 /// dropped through [`generation`].
@@ -113,8 +113,16 @@ pub fn issues(text: &str, spans: &[(Range<usize>, ProofLang)], spelling: &wordcr
             out.sort_by_key(|i| (i.start, i.end));
         }
     }
+    // House-style rules (a brand kit's): always shown, beside whatever the engines found.
+    let ruled = rules::issues(text, spans);
+    if !ruled.is_empty() {
+        out.extend(ruled.into_iter().filter(|r| !out.iter().any(|o| o.start == r.start && o.end == r.end)).collect::<Vec<_>>());
+        out.sort_by_key(|i| (i.start, i.end));
+    }
     out
 }
+
+pub mod rules;
 
 /// Harper's dictionary, loaded once (it is compiled in).
 fn dictionary() -> Arc<FstDictionary> {

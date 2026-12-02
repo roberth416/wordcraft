@@ -13,6 +13,7 @@ wordcraft-proof = { workspace = true }
 wordcraft-control-key = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+regex = "1"
 # Harper (Automattic, Apache-2.0): English grammar, style and spelling rules, all local.
 # No thesaurus: it is only for synonym suggestions and adds megabytes.
 harper-core = { version = "3.2", default-features = false, features = ["concurrent"] }

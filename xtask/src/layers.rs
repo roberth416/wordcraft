@@ -53,6 +53,7 @@ pub const TABLE: &[(&str, Class)] = &[
     ("zotero", Class::Layer(5)),
     // Private build: AI providers and AI editing (used by mcp, so before it in the order below).
     ("charts", Class::Layer(5)),
+    ("brand", Class::Layer(5)),
     ("voice", Class::Layer(5)),
     ("ai", Class::Layer(5)),
     ("ui-egui", Class::Layer(6)),
@@ -68,7 +69,7 @@ pub const TABLE: &[(&str, Class)] = &[
 /// The L0 foundation is a small chain: `raster` builds on `color` and
 /// `geom`, which the §3 diagram draws on one line. The GPU backend (`gpu`)
 /// reuses the CPU reference (`compose`) for LUTs and parity tests.
-pub const INTRA_LAYER_ORDER: &[&[&str]] = &[&["doc", "fonts"], &["docx", "formats"], &["charts", "voice", "ai", "mcp"]];
+pub const INTRA_LAYER_ORDER: &[&[&str]] = &[&["doc", "fonts"], &["docx", "formats"], &["charts", "brand", "voice", "ai", "mcp"]];
 
 fn intra_layer_allowed(from: &str, to: &str) -> bool {
     let (from, to) = (short_name(from), short_name(to));
