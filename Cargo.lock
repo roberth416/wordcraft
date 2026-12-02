@@ -12626,6 +12626,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "wordcraft-templates"
+version = "0.18.1"
+dependencies = [
+ "serde",
+ "serde_json",
+ "ureq",
+ "wordcraft-control-key",
+ "wordcraft-doc",
+ "wordcraft-engine",
+ "wordcraft-secrets",
+]
+
+[[package]]
 name = "wordcraft-ui-egui"
 version = "0.18.1"
 dependencies = [
