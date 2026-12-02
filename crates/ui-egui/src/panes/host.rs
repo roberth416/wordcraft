@@ -118,6 +118,7 @@ fn close(app: &mut WordApp, pane: Pane) {
         }
         None if pane == Pane::Proofing => app.spelling_review = None,
         None if pane == Pane::Ai => app.ai.open = false,
+        None if pane == Pane::Brand => crate::brand_ui::set_open(false),
         None => app.restrict.open = false,
     }
 }

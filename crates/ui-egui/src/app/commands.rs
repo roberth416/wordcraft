@@ -815,6 +815,7 @@ impl WordApp {
             // Private build: the AI pane (`ai_ui`): `value` opens or closes it, `section` (rewrite,
             // review, ask or settings) opens it there.
             "ui.ai" => return Some(crate::ai_ui::command(self, p)),
+            "ui.brand" => return Some(crate::brand_ui::command(self, p)),
             // Google Drive, through Google Drive for desktop's synced folder (`google_drive`):
             // WordCraft reads and writes files there and never contacts Google itself.
             // `ui.drive.status` says whether the folder is here, whose it is and whether this
@@ -1289,6 +1290,7 @@ pub(crate) fn works_without_document(id: &str) -> bool {
             | "ui.printCancel"
             | "ui.fileBrowser"
             | "ui.ai"
+            | "ui.brand"
             | "ui.drive.status"
             | "ui.drive.recent"
             | "ui.drive.browse"

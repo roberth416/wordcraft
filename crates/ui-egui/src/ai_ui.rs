@@ -131,6 +131,8 @@ pub fn install() {
         }
         // Voice profiles, learning from changes by the providers' names.
         wordcraft_voice::install(wordcraft_voice::Voices::load(), wordcraft_voice::Voices::file());
+        // Brand kits, smart templates, signatures (the Brand pane).
+        crate::brand_ui::install();
         // Dictation (Home › Dictate, hold F5): desktop only.
         #[cfg(not(target_arch = "wasm32"))]
         crate::dictation_ui::install();

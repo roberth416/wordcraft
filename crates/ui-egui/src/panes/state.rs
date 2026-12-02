@@ -59,6 +59,7 @@ pub fn open(app: &WordApp) -> Vec<Pane> {
         (Pane::Proofing, app.spelling_review.is_some()),
         (Pane::Comments, v.comments_pane),
         (Pane::Ai, app.ai.open),
+        (Pane::Brand, crate::brand_ui::is_open()),
     ]
     .into_iter()
     .filter_map(|(pane, shown)| shown.then_some(pane))

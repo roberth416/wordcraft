@@ -53,6 +53,8 @@ pub enum Pane {
     Comments,
     /// Private build: AI rewrite, review, ask and settings ([`crate::ai_ui`]).
     Ai,
+    /// Private build: brand kits, smart templates, signatures ([`crate::brand_ui`]).
+    Brand,
 }
 
 impl Pane {
@@ -70,6 +72,7 @@ impl Pane {
             Self::Proofing => "Proofing",
             Self::Comments => "Comments",
             Self::Ai => "AI",
+            Self::Brand => "Brand",
         }
     }
 
@@ -89,6 +92,7 @@ impl Pane {
             Self::Proofing => (PaneEdge::End, 400.0),
             Self::Comments => (PaneEdge::End, 290.0),
             Self::Ai => (PaneEdge::End, 340.0),
+            Self::Brand => (PaneEdge::End, 360.0),
         }
     }
 
@@ -123,10 +127,11 @@ impl Pane {
             Self::Proofing => "proofing",
             Self::Comments => "comments",
             Self::Ai => "ai",
+            Self::Brand => "brand",
         }
     }
 
-    const ALL: [Self; 12] = [
+    const ALL: [Self; 13] = [
         Self::SmartArtText,
         Self::Navigation,
         Self::Clipboard,
@@ -139,6 +144,7 @@ impl Pane {
         Self::Proofing,
         Self::Comments,
         Self::Ai,
+        Self::Brand,
     ];
 
     fn from_key(key: &str) -> Option<Self> {
@@ -157,7 +163,7 @@ impl Pane {
             Self::AltText => Some("view.altTextPane"),
             Self::FormatShape => Some("view.formatShapePane"),
             Self::Comments => Some("view.commentsPane"),
-            Self::RestrictEditing | Self::Proofing | Self::Ai => None,
+            Self::RestrictEditing | Self::Proofing | Self::Ai | Self::Brand => None,
         }
     }
 }
@@ -177,6 +183,7 @@ fn pane_body(app: &mut WordApp, ui: &mut Ui, pane: Pane) {
         Pane::Proofing => crate::proofing_pane::show(app, ui),
         Pane::Comments => comments(app, ui),
         Pane::Ai => crate::ai_ui::pane(app, ui),
+        Pane::Brand => crate::brand_ui::pane(app, ui),
     }
 }
 

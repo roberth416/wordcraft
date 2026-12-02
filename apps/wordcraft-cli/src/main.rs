@@ -1068,6 +1068,14 @@ fn main() -> ExitCode {
     wordcraft_proofing::install(wordcraft_proofing::Engines::load());
     // Voice profiles: rewrites use the active one; accepting or rejecting AI changes teaches it.
     wordcraft_voice::install(wordcraft_voice::Voices::load(), wordcraft_voice::Voices::file());
+    // Brand kits (house style), smart templates (data sources), signatures and Lock as PDF.
+    wordcraft_brand::install(wordcraft_brand::Kits::load(), wordcraft_brand::Kits::file());
+    wordcraft_templates::install(
+        wordcraft_templates::Sources::load(),
+        wordcraft_templates::Sources::file(),
+        std::sync::Arc::new(wordcraft_secrets::Keychain),
+    );
+    wordcraft_sign::install();
     if let Some(source) = wordcraft_engine::packs::index_override() {
         eprintln!("wordcraft-cli: Language packs come from a test source: {source}");
     }
