@@ -66,9 +66,21 @@ Keep this list current with each change.
 | `apps/wordcraft-cli/Cargo.toml`, `apps/wordcraft-cli/src/main.rs` | Installs voice profiles |
 | `xtask/src/layers.rs` | `dictation` (layer 1), `voice` (layer 5, before `ai`) |
 
+## Milestone 4: brand kits, smart templates, signatures
+
+| File | Change |
+| --- | --- |
+| `crates/ui-egui/Cargo.toml`, `crates/ui-egui/src/lib.rs` | `wordcraft-brand`, `-templates`, `-sign`; `mod brand_ui` |
+| `crates/ui-egui/src/panes.rs`, `panes/state.rs`, `panes/host.rs` | `Pane::Brand` |
+| `crates/ui-egui/src/app/commands.rs` | `ui.brand` |
+| `crates/ui-egui/src/ribbon/design.rs` | Design › Brand group |
+| `apps/wordcraft-cli/Cargo.toml`, `apps/wordcraft-cli/src/main.rs` | Installs brand kits, templates, signatures |
+| `xtask/src/layers.rs` | `brand`, `templates`, `sign` (layer 5) |
+
 ## Fork-only files (no conflicts possible)
 
-`crates/voice/`, `crates/dictation/`, `crates/ui-egui/src/dictation_ui.rs`,
+`crates/brand/`, `crates/templates/`, `crates/sign/`, `crates/ui-egui/src/brand_ui.rs`,
+`crates/proofing/src/rules.rs`, `crates/voice/`, `crates/dictation/`, `crates/ui-egui/src/dictation_ui.rs`,
 `crates/proofing/`, `crates/charts/`,
 `crates/ai/`, `crates/secrets/`, `crates/engine/src/cmd/fork.rs`, `crates/ui-egui/src/ai_ui.rs`,
 `crates/ui-egui/src/google_drive.rs`, `crates/ui-egui/icons/aiSpark.svg`,

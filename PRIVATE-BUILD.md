@@ -98,6 +98,51 @@ written down, and nothing is sent anywhere.
 - macOS asks once for microphone access (for Terminal when run with `cargo run`).
 - Building it needs CMake (`brew install cmake`). The web version has no dictation.
 
+## Brand kits and house style
+
+**Design › Brand › Brand Kits** opens the Brand pane. A kit holds a brand's colours (text,
+background, up to six accents), heading and body fonts, a logo, and house-style rules.
+
+- **Apply to document** sets the theme colours and fonts, so headings and accents follow the
+  brand (one Undo takes it back).
+- **Check house style** underlines what the kit's rules avoid, as you type, with the preferred
+  wording as the fix: words or phrases (`utilize => use`), patterns (`/\d+ percent/ => %`), and
+  the longest sentence allowed. **List every house-style issue** gives them with paragraph
+  numbers.
+- **Insert logo** puts the logo at the cursor (copied into `brand/` in the settings folder when
+  the kit is saved).
+- Kept in `brand.json`; scripts: `brand.kits`, `brand.save`, `brand.apply`, `brand.activate`,
+  `brand.insertLogo`, `brand.check`, `brand.remove`.
+
+## Smart templates
+
+Write `{{Field name}}` where a value goes. In the Brand pane's **Templates** part:
+
+- **Fill now**: type the values; each placeholder becomes its text (one Undo puts them back).
+- **Turn into merge fields**, then **Load data**: rows from a CSV file, Google Sheets, Shopify
+  (orders, products, customers) or QuickBooks (customers, invoices, items…) become the mail
+  merge's recipients, and Mailings › Preview Results and Finish & Merge make one copy per row,
+  as WordCraft's own mail merge always has.
+- Keys go into the keychain from masked fields: a Google API key (the sheet shared with anyone
+  with the link), a Shopify custom app's Admin API token, and an Intuit app's client id, secret
+  and a company refresh token (refreshed tokens replace the stored one). `templates.json` keeps
+  the saved sources without keys.
+- Scripts: `template.fields`, `template.fill`, `template.convert`, `template.load`,
+  `template.useTable`, `template.sources`, `template.saveSource`, `template.removeSource`.
+
+## Signatures and Lock as PDF
+
+The Brand pane's **Sign** part (Design › Brand › Sign & Lock):
+
+- **Draw** a signature with the mouse or a pen; it goes in as transparent ink, and can be kept
+  for next time (`signatures/` in the settings folder). Or **type** it in a handwriting font, and
+  add a **signature block** (line, name, title, date).
+- **Lock as PDF** exports a PDF that opens without a password but can't be edited, copied from
+  or annotated; printing stays allowed (AES-256). The password that would lift the lock is
+  random and discarded unless you give one (`sign.lockPdf`'s `ownerPassword`, used once, never
+  stored). This is not a digital signature: it stops casual editing, and proves nothing about
+  who signed. DocuSign or a certificate signature can be added later as a signing service.
+
 ## Proofing
 
 Two engines check as you type, each switched on or off in Review › Proofing (saved as

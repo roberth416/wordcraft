@@ -296,7 +296,10 @@ mod net {
     use serde_json::{Value, json};
     use wordcraft_secrets::{Secret, SecretStore};
 
-    use super::*;
+    use super::{
+        QBO_CLIENT_ID, QBO_CLIENT_SECRET, QBO_ENTITIES, SHEETS_KEY, Source, Table, base64, key, parse_qbo, parse_sheets, parse_shopify, qbo_refresh,
+        shopify_key, shopify_query, url_encode,
+    };
 
     fn agent() -> ureq::Agent {
         ureq::Agent::config_builder()
