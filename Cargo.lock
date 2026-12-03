@@ -12687,6 +12687,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "wordcraft-story"
+version = "0.18.1"
+dependencies = [
+ "serde",
+ "serde_json",
+ "wordcraft-control-key",
+ "wordcraft-doc",
+ "wordcraft-engine",
+]
+
+[[package]]
 name = "wordcraft-templates"
 version = "0.18.1"
 dependencies = [
