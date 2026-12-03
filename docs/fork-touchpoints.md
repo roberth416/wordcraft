@@ -77,8 +77,22 @@ Keep this list current with each change.
 | `apps/wordcraft-cli/Cargo.toml`, `apps/wordcraft-cli/src/main.rs` | Installs brand kits, templates, signatures |
 | `xtask/src/layers.rs` | `brand`, `templates`, `sign` (layer 5) |
 
+## Milestone 5: version history and story tools
+
+| File | Change |
+| --- | --- |
+| `crates/ui-egui/Cargo.toml`, `crates/ui-egui/src/lib.rs` | `wordcraft-history`, `wordcraft-story`; `mod writer_ui` |
+| `crates/ui-egui/src/panes.rs`, `panes/state.rs`, `panes/host.rs` | `Pane::Writer` |
+| `crates/ui-egui/src/app/commands.rs` | `ui.writer` |
+| `crates/ui-egui/src/ribbon/view.rs` | View › Writing group |
+| `apps/wordcraft-cli/Cargo.toml`, `apps/wordcraft-cli/src/main.rs` | Installs history and story tools |
+| `xtask/src/layers.rs` | `history`, `story` (layer 5) |
+| `crates/ui-egui/src/i18n/audit.rs` | Corkboard text counts as document content |
+| `apps/wordcraft-cli/tests/it/mcp_roots.rs` | Runs with its own settings folder (saves keep versions) |
+
 ## Fork-only files (no conflicts possible)
 
+`crates/history/`, `crates/story/`, `crates/ui-egui/src/writer_ui.rs`,
 `crates/brand/`, `crates/templates/`, `crates/sign/`, `crates/ui-egui/src/brand_ui.rs`,
 `crates/proofing/src/rules.rs`, `crates/voice/`, `crates/dictation/`, `crates/ui-egui/src/dictation_ui.rs`,
 `crates/proofing/`, `crates/charts/`,

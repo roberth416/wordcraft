@@ -227,6 +227,9 @@ impl<'a> Exempt<'a> {
         for i in wordcraft_engine::cmd::accessibility::check(&app.session.doc) {
             names.extend(["issue", "fix"].iter().filter_map(|k| i[*k].as_str()).map(str::to_string));
         }
+        // Private build: the Writer pane's corkboard shows headings and their first words:
+        // document content.
+        names.extend(crate::writer_ui::document_texts(&app.session));
         // The selected chart's data (Edit Data's grid): document content.
         if let Some(c) = wordcraft_engine::cmd::chart::selected_chart(&app.session) {
             names.extend(c.categories.iter().cloned());

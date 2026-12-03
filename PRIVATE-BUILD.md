@@ -143,6 +143,40 @@ The Brand pane's **Sign** part (Design › Brand › Sign & Lock):
   stored). This is not a digital signature: it stops casual editing, and proves nothing about
   who signed. DocuSign or a certificate signature can be added later as a signing service.
 
+## Version history
+
+**View › Writing › Version History** opens the Writer pane's History part.
+
+- Every save keeps a version (a `.docx` copy); **Keep this version** keeps one by hand with a
+  label. A save that changed nothing adds none.
+- **Compare with now** shows that version beside the document, paragraph by paragraph: changed
+  paragraphs amber, removed red, added green, with only the changes shown by default.
+- **Restore** goes back to a version in one undo step, after keeping the version you had, so
+  nothing is ever lost.
+- Kept in `history/` in the settings folder, a folder per document, at most 1 GB in all: the
+  oldest automatic versions go first, then the oldest labelled ones; each document's newest
+  always stays. History starts with a document's first save.
+- Scripts: `history.list`, `history.snapshot`, `history.compare`, `history.restore`,
+  `history.delete`, `history.usage`.
+
+## Story tools
+
+View › Writing › **Corkboard**, **Story Notes** and **Writing Goals**:
+
+- **Corkboard**: each heading (Heading 1 to 3) is a card with its first words, length, and a
+  note, status (idea, draft, revised, done) and colour you give it. **Move up / Move down**
+  moves the chapter or scene with everything under it, past its neighbour at the same level (one
+  undo step); **Go to** jumps there.
+- **Story notes**: characters, places, things and other notes, with descriptions and tags.
+- **Writing goals**: a target length and deadline for the document (with the words a day it
+  takes to finish), your daily word goal, today's words, and your streak and best streak.
+- Card notes, story notes and the document's goal are saved **inside the `.docx`** (custom
+  document properties `WordCraftStory.0`, `.1`…, 250 characters each, which Word keeps), so
+  they go wherever the document goes. Daily words and the daily goal are yours, in
+  `writing.json` in the settings folder; deleting text never takes back a day's writing.
+- Scripts: `story.cards`, `story.setCard`, `story.moveCard`, `story.entries`,
+  `story.saveEntry`, `story.removeEntry`, `story.goal`, `story.progress`.
+
 ## Proofing
 
 Two engines check as you type, each switched on or off in Review › Proofing (saved as

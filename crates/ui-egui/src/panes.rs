@@ -55,6 +55,8 @@ pub enum Pane {
     Ai,
     /// Private build: brand kits, smart templates, signatures ([`crate::brand_ui`]).
     Brand,
+    /// Private build: version history and story tools ([`crate::writer_ui`]).
+    Writer,
 }
 
 impl Pane {
@@ -73,6 +75,7 @@ impl Pane {
             Self::Comments => "Comments",
             Self::Ai => "AI",
             Self::Brand => "Brand",
+            Self::Writer => "Writer",
         }
     }
 
@@ -93,6 +96,7 @@ impl Pane {
             Self::Comments => (PaneEdge::End, 290.0),
             Self::Ai => (PaneEdge::End, 340.0),
             Self::Brand => (PaneEdge::End, 360.0),
+            Self::Writer => (PaneEdge::End, 420.0),
         }
     }
 
@@ -128,10 +132,11 @@ impl Pane {
             Self::Comments => "comments",
             Self::Ai => "ai",
             Self::Brand => "brand",
+            Self::Writer => "writer",
         }
     }
 
-    const ALL: [Self; 13] = [
+    const ALL: [Self; 14] = [
         Self::SmartArtText,
         Self::Navigation,
         Self::Clipboard,
@@ -145,6 +150,7 @@ impl Pane {
         Self::Comments,
         Self::Ai,
         Self::Brand,
+        Self::Writer,
     ];
 
     fn from_key(key: &str) -> Option<Self> {
@@ -163,7 +169,7 @@ impl Pane {
             Self::AltText => Some("view.altTextPane"),
             Self::FormatShape => Some("view.formatShapePane"),
             Self::Comments => Some("view.commentsPane"),
-            Self::RestrictEditing | Self::Proofing | Self::Ai | Self::Brand => None,
+            Self::RestrictEditing | Self::Proofing | Self::Ai | Self::Brand | Self::Writer => None,
         }
     }
 }
@@ -184,6 +190,7 @@ fn pane_body(app: &mut WordApp, ui: &mut Ui, pane: Pane) {
         Pane::Comments => comments(app, ui),
         Pane::Ai => crate::ai_ui::pane(app, ui),
         Pane::Brand => crate::brand_ui::pane(app, ui),
+        Pane::Writer => crate::writer_ui::pane(app, ui),
     }
 }
 

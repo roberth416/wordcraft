@@ -1076,6 +1076,14 @@ fn main() -> ExitCode {
         std::sync::Arc::new(wordcraft_secrets::Keychain),
     );
     wordcraft_sign::install();
+    // Version history (snapshots on save) and story tools: for `mcp`, where agents edit and
+    // save documents. Converting, rendering and `run` scripts make copies, not versions.
+    if args.first().and_then(|a| a.to_str()) == Some("mcp") {
+        if let Some(root) = wordcraft_history::default_root() {
+            wordcraft_history::install(root, wordcraft_history::CAP_BYTES);
+        }
+        wordcraft_story::install(wordcraft_story::Writing::load(), wordcraft_story::Writing::file());
+    }
     if let Some(source) = wordcraft_engine::packs::index_override() {
         eprintln!("wordcraft-cli: Language packs come from a test source: {source}");
     }

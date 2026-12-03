@@ -195,6 +195,21 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .arrangement(Arrangement::Stacked)
             .show(ui);
     });
+    // Private build: version history and story tools, in the Writer pane (`writer_ui`).
+    row.group(RibbonGroup::new("view.writing", tl!("Writing").to_string(), IconId::new("compare").into()), |ui| {
+        for (section, label, icon) in [
+            ("history", "Version\nHistory", "compare"),
+            ("corkboard", "Corkboard", "themes"),
+            ("notes", "Story\nNotes", "newComment"),
+            ("goals", "Writing\nGoals", "zoom"),
+        ] {
+            Button::command(CommandRef::with_params("ui.writer", json!({"section": section})))
+                .label(tl!(label).to_string())
+                .icon(IconId::new(icon))
+                .arrangement(Arrangement::Stacked)
+                .show(ui);
+        }
+    });
     row.group(RibbonGroup::new("view.templates", tl!("Templates").to_string(), crate::icons::spec("documentTemplate")), |ui| {
         Button::command(CommandRef::new("tools.templates"))
             .label(tl!("Templates").to_string())

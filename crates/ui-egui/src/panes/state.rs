@@ -60,6 +60,7 @@ pub fn open(app: &WordApp) -> Vec<Pane> {
         (Pane::Comments, v.comments_pane),
         (Pane::Ai, app.ai.open),
         (Pane::Brand, crate::brand_ui::is_open()),
+        (Pane::Writer, crate::writer_ui::is_open()),
     ]
     .into_iter()
     .filter_map(|(pane, shown)| shown.then_some(pane))

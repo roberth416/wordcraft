@@ -124,6 +124,11 @@ pub struct AiUi {
 pub fn install() {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
+        // Tests click every button and save files: the fork's settings (proofing engines,
+        // version history, writing counts, voice) go to a folder of their own, never the
+        // person's.
+        #[cfg(test)]
+        let _ = wordcraft_control_key::use_settings_dir(std::env::temp_dir().join(format!("wordcraft-ui-tests-{}", std::process::id())));
         wordcraft_proofing::install(wordcraft_proofing::Engines::load());
         wordcraft_ai::register();
         if wordcraft_ai::runtime().is_none() {
@@ -133,6 +138,8 @@ pub fn install() {
         wordcraft_voice::install(wordcraft_voice::Voices::load(), wordcraft_voice::Voices::file());
         // Brand kits, smart templates, signatures (the Brand pane).
         crate::brand_ui::install();
+        // Version history and story tools (the Writer pane).
+        crate::writer_ui::install();
         // Dictation (Home › Dictate, hold F5): desktop only.
         #[cfg(not(target_arch = "wasm32"))]
         crate::dictation_ui::install();

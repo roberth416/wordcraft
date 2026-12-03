@@ -33,6 +33,9 @@ wordcraft-voice = { path = "../voice" }
 wordcraft-brand = { path = "../brand" }
 wordcraft-templates = { path = "../templates" }
 wordcraft-sign = { path = "../sign" }
+wordcraft-history = { path = "../history" }
+wordcraft-control-key = { workspace = true }
+wordcraft-story = { path = "../story" }
 egui = { workspace = true, features = ["default_fonts", "monochrome_emoji_fonts"] }
 egui_extras = { workspace = true }
 serde = { workspace = true }
