@@ -12568,6 +12568,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "wordcraft-history"
+version = "0.18.1"
+dependencies = [
+ "serde",
+ "serde_json",
+ "wordcraft-control-key",
+ "wordcraft-doc",
+ "wordcraft-docx",
+ "wordcraft-engine",
+]
+
+[[package]]
 name = "wordcraft-layout"
 version = "0.18.1"
 dependencies = [
