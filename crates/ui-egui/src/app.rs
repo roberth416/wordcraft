@@ -43,9 +43,15 @@ static APP_SIZES: std::sync::LazyLock<std::sync::Arc<craft::theme::AppSizes>> = 
 impl WordApp {
     /// Creates the app: adopts the system locale, then initializes the document session, UI state,
     /// services, printing, canvas, dialogs, previews and font tracking.
-    pub fn new(session: Session, services: Services) -> Self {
+    pub fn new(mut session: Session, services: Services) -> Self {
         // The app's own icons (ribbon, menus) sit beside the framework's catalog; registering twice is a no-op.
         crate::icons::register();
+        // Private build: the `ai.*` commands and the AI settings, once per process. A session made
+        // before they were registered gets a registry that has them.
+        crate::ai_ui::install();
+        if session.registry.get("ai.applyEdits").is_none() {
+            session.registry = std::sync::Arc::new(wordcraft_engine::cmd::registry());
+        }
         // Numeral › System follows the system locale, found here rather than in layout.
         if let Some(tag) = sys_locale::get_locale() {
             wordcraft_engine::set_system_locale(&tag);
@@ -127,6 +133,7 @@ impl WordApp {
             quit_requested: false,
             autosave: true,
             zotero: zotero::ZoteroLink::default(),
+            ai: Default::default(),
             ctx: None,
             ime_origin: false,
             user_origin: false,
@@ -325,6 +332,9 @@ impl WordApp {
         }
         updates_ui::tick(self, ctx);
         crate::language_packs::tick(self);
+        crate::ai_ui::tick(self);
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::dictation_ui::tick(self, ctx);
         // PDFs and prints show a page reference or a REF to a missing bookmark in the
         // interface's language, as Word prints them in its own.
         wordcraft_engine::set_bookmark_error(i18n::tr(lang, "Error! Bookmark not defined."));

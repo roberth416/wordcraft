@@ -1,0 +1,17 @@
+[package]
+name = "wordcraft-brand"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Brand kits for the private build: colours, fonts, logo and house-style rules"
+
+[lints]
+workspace = true
+
+[dependencies]
+wordcraft-doc = { workspace = true }
+wordcraft-engine = { workspace = true }
+wordcraft-control-key = { workspace = true }
+wordcraft-proofing = { path = "../proofing" }
+serde = { workspace = true }
+serde_json = { workspace = true }

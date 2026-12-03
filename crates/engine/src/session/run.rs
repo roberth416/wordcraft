@@ -79,7 +79,10 @@ impl Session {
         // locked content control) leaves it as it was.
         let document_before = self.document_id;
         let waiting_before = (self.pending.clone(), self.pending_at.clone());
+        // Private build: observers (voice profiles) see top-level commands; none: nothing runs.
+        let observed = crate::cmd::fork::before(self, id, params);
         let result = self.run_command(id, params);
+        crate::cmd::fork::after(observed, self, &result);
         if result.is_ok() {
             self.settle_carried(carried_before);
         } else if self.document_id == document_before {

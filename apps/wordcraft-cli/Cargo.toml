@@ -18,6 +18,16 @@ wordcraft-doc = { workspace = true }
 wordcraft-engine = { workspace = true }
 wordcraft-render = { workspace = true }
 wordcraft-mcp = { workspace = true }
+# Private build: the ai.* commands for `run --cmd` and the MCP server's `execute` tool.
+wordcraft-ai = { path = "../../crates/ai" }
+wordcraft-secrets = { path = "../../crates/secrets" }
+wordcraft-proofing = { path = "../../crates/proofing" }
+wordcraft-voice = { path = "../../crates/voice" }
+wordcraft-brand = { path = "../../crates/brand" }
+wordcraft-templates = { path = "../../crates/templates" }
+wordcraft-sign = { path = "../../crates/sign" }
+wordcraft-history = { path = "../../crates/history" }
+wordcraft-story = { path = "../../crates/story" }
 wordcraft-zotero = { workspace = true }
 wordcraft-validate = { workspace = true }
 serde_json = { workspace = true }

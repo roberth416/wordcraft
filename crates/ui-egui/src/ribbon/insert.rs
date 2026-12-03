@@ -138,6 +138,10 @@ pub(super) fn insert(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 Button::command(CommandRef::with_params(id, json!({}))).label(crate::tl!(label)).icon(crate::icons::spec(key)).show(ui);
             }
         });
+        // Private build: a chart of the table the cursor is in (crates/charts).
+        Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
+            Button::command(CommandRef::new("chart.fromTable")).label(crate::tl!("Chart from Table")).icon(crate::icons::spec("chart")).show(ui);
+        });
     });
     row.group(RibbonGroup::new("Links", crate::tl!("Links"), IconId::new("wordcraft.link").into()), |ui| {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {

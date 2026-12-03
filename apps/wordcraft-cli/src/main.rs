@@ -1056,6 +1056,34 @@ fn main() -> ExitCode {
     // Language packs installed in the suite's font store are used; `proof.installPack` installs
     // only while the person has turned downloading on in the app.
     wordcraft_engine::packs::use_font_store(false);
+    // Private build: the ai.* commands (`run --cmd ai.review`, and `execute` in the MCP server),
+    // with the AI settings file and keys from the keychain (or each provider's key variable).
+    wordcraft_ai::register();
+    wordcraft_ai::install(wordcraft_ai::Runtime {
+        settings: wordcraft_ai::AiSettings::load(),
+        secrets: std::sync::Arc::new(wordcraft_secrets::Keychain),
+        fixed: None,
+    });
+    // The proofing engines chosen in the app (built-in checker, Harper).
+    wordcraft_proofing::install(wordcraft_proofing::Engines::load());
+    // Voice profiles: rewrites use the active one; accepting or rejecting AI changes teaches it.
+    wordcraft_voice::install(wordcraft_voice::Voices::load(), wordcraft_voice::Voices::file());
+    // Brand kits (house style), smart templates (data sources), signatures and Lock as PDF.
+    wordcraft_brand::install(wordcraft_brand::Kits::load(), wordcraft_brand::Kits::file());
+    wordcraft_templates::install(
+        wordcraft_templates::Sources::load(),
+        wordcraft_templates::Sources::file(),
+        std::sync::Arc::new(wordcraft_secrets::Keychain),
+    );
+    wordcraft_sign::install();
+    // Version history (snapshots on save) and story tools: for `mcp`, where agents edit and
+    // save documents. Converting, rendering and `run` scripts make copies, not versions.
+    if args.first().and_then(|a| a.to_str()) == Some("mcp") {
+        if let Some(root) = wordcraft_history::default_root() {
+            wordcraft_history::install(root, wordcraft_history::CAP_BYTES);
+        }
+        wordcraft_story::install(wordcraft_story::Writing::load(), wordcraft_story::Writing::file());
+    }
     if let Some(source) = wordcraft_engine::packs::index_override() {
         eprintln!("wordcraft-cli: Language packs come from a test source: {source}");
     }

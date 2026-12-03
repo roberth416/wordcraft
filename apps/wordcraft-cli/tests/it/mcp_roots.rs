@@ -51,6 +51,8 @@ fn s(p: &Path) -> String {
 /// Run `wordcraft-cli mcp <args>`, send `lines` on stdin, then hang up.
 fn mcp(args: &[String], lines: &[Value]) -> Output {
     let mut child = Command::new(env!("CARGO_BIN_EXE_wordcraft-cli"))
+        // Private build: saves keep versions in the settings folder; keep the test's out of the user's.
+        .env("WORDCRAFT_PROFILE_DIR", std::env::temp_dir().join(format!("wordcraft-cli-mcp-profile-{}", std::process::id())))
         .arg("mcp")
         .args(args)
         .stdin(Stdio::piped())

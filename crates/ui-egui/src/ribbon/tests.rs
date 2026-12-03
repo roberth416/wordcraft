@@ -954,7 +954,7 @@ fn unimplemented_stub_ribbon_buttons_are_disabled() {
     use egui::accesskit::Role;
 
     let cases = [
-        ("Home", "Dictate", "tools.dictate"),
+        // Private build: Dictate works on the desktop (dictation_ui).
         ("Draw", "Ink to Math", "draw.inkToMath"),
         ("Review", "Translate", "review.translate"),
         ("Review", "Block Authors", "review.blockAuthors"),

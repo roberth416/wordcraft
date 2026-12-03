@@ -25,6 +25,22 @@ pub(super) fn review(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 .icon(crate::icons::spec("wordCount"))
                 .show(ui);
         });
+        // Private build: which proofing engines run (crates/proofing).
+        let engines = wordcraft_proofing::engines();
+        Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
+            ToggleButton::command(CommandRef::with_params("proof.engines", json!({"builtin": !engines.builtin})))
+                .label(tl!("Built-in Checker").to_string())
+                .tooltip(tl!("WordCraft's own spelling and grammar checker").to_string())
+                .icon(crate::icons::spec("spelling"))
+                .selected(engines.builtin)
+                .show(ui);
+            ToggleButton::command(CommandRef::with_params("proof.engines", json!({"harper": !engines.harper})))
+                .label(tl!("Harper").to_string())
+                .tooltip(tl!("Harper: English grammar and style rules, checked on this computer").to_string())
+                .icon(crate::icons::spec("spelling"))
+                .selected(engines.harper)
+                .show(ui);
+        });
     });
     row.group(RibbonGroup::new("review.speech", tl!("Speech").to_string(), crate::icons::spec("readAloud")), |ui| {
         Button::command(CommandRef::new("review.readAloud"))
@@ -163,6 +179,23 @@ pub(super) fn review(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .arrangement(Arrangement::Stacked)
             .show(ui);
     });
+    // Private build: AI rewrite, review, ask and settings, all in the AI pane (`ai_ui`).
+    row.group(RibbonGroup::new("review.ai", tl!("AI").to_string(), IconId::new("aiSpark").into()), |ui| {
+        for (section, label) in [
+            ("rewrite", "Rewrite\nwith AI"),
+            ("proofread", "Proofread\nwith AI"),
+            ("review", "AI\nReview"),
+            ("ask", "Ask\nDocument"),
+            ("chart", "Chart\nwith AI"),
+            ("settings", "AI\nSettings"),
+        ] {
+            Button::command(CommandRef::with_params("ui.ai", json!({"section": section})))
+                .label(tl!(label).to_string())
+                .icon(IconId::new("aiSpark"))
+                .arrangement(Arrangement::Stacked)
+                .show(ui);
+        }
+    });
     row.group(RibbonGroup::new("review.protect", tl!("Protect").to_string(), IconId::new("restrict").into()), |ui| {
         Button::command(CommandRef::new("review.blockAuthors"))
             .label(tl!("Block\nAuthors").to_string())
@@ -226,11 +259,6 @@ pub(super) fn help(row: &mut RibbonRow<'_>, _app: &mut WordApp) {
         Button::command(CommandRef::new("ui.checkForUpdates"))
             .label(tl!("Check for\nUpdates…").to_string())
             .icon(IconId::new("update"))
-            .arrangement(Arrangement::Stacked)
-            .show(ui);
-        Button::command(CommandRef::new("ui.discord"))
-            .label(tl!("Community\nDiscord").to_string())
-            .icon(IconId::new("discord"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
     });

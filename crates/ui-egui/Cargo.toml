@@ -24,6 +24,18 @@ wordcraft-layout = { workspace = true }
 wordcraft-render = { workspace = true }
 wordcraft-engine = { workspace = true }
 wordcraft-zotero = { workspace = true }
+# Private build: AI providers and editing, keys in the keychain.
+wordcraft-ai = { path = "../ai" }
+wordcraft-secrets = { path = "../secrets" }
+wordcraft-proofing = { path = "../proofing" }
+wordcraft-charts = { path = "../charts" }
+wordcraft-voice = { path = "../voice" }
+wordcraft-brand = { path = "../brand" }
+wordcraft-templates = { path = "../templates" }
+wordcraft-sign = { path = "../sign" }
+wordcraft-history = { path = "../history" }
+wordcraft-control-key = { workspace = true }
+wordcraft-story = { path = "../story" }
 egui = { workspace = true, features = ["default_fonts", "monochrome_emoji_fonts"] }
 egui_extras = { workspace = true }
 serde = { workspace = true }
@@ -49,7 +61,9 @@ zbus = "=5.19.0"
 
 # Comment times in the user's own time zone (`local_time.rs`); the web app asks the browser.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-chrono = { version = "0.4.45", default-features = false, features = ["clock"] }
+# Private build: dictation (local Whisper, microphone); the web build has none.
+wordcraft-dictation = { path = "../dictation" }
+chrono ={ version = "0.4.45", default-features = false, features = ["clock"] }
 # The native file dialogs (rfd) and the self-updater (ureq, ring) do not build for wasm32.
 craft = { workspace = true, features = ["dialogs", "update"] }
 

@@ -1,0 +1,20 @@
+[package]
+name = "wordcraft-sign"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Signatures for the private build: drawn or typed signatures, signature blocks, and permission-locked PDFs"
+
+[lints]
+workspace = true
+
+[dependencies]
+wordcraft-doc = { workspace = true }
+wordcraft-engine = { workspace = true }
+wordcraft-control-key = { workspace = true }
+wordcraft-geom = { workspace = true, features = ["image"] }
+craft-pdf = { workspace = true, features = ["cos"] }
+image = { workspace = true }
+getrandom = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }

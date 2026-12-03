@@ -8,10 +8,6 @@ use craft::print::ui::Feedback;
 
 /// The title bar's search field.
 const SEARCH_NAME: &str = "Search commands and help";
-/// The title bar's community button.
-const DISCORD_TITLE_NAME: &str = "Discord";
-/// The community link of the File page's menu.
-const DISCORD_LINK_NAME: &str = "Discord community";
 
 /// What a job of the test spooler does when it runs.
 #[derive(Clone)]
@@ -280,23 +276,22 @@ fn focus_esc_collapses_the_selection_first_then_leaves() {
     assert!(!h.state().session.view.focus_mode, "the second Escape leaves Focus");
 }
 
-/// The Options toggle hides the community pill in the title bar; the backstage menu's
-/// Discord link hides with it — one setting, everywhere the link shows.
+/// Private build: no community chat button or link anywhere: not in the title bar, the ribbon's
+/// Help tab or the File page's menu, and no command that opens one.
 ///
-/// The File page fills the window in place of the title bar (`AppShell::page`, ch.C5), so the title bar's button is
-/// read in the editor window and the link on the File page.
+/// The File page fills the window in place of the title bar (`AppShell::page`, ch.C5), so the title bar is read in
+/// the editor window and the menu on the File page.
 #[test]
-fn the_community_button_off_hides_the_backstage_discord_link_too() {
-    for show in [true, false] {
-        let mut a = app();
-        a.ui.show_discord = show;
-        let mut h = harness(a);
-        h.run_steps(2);
-        assert_eq!(h.query_by_label(DISCORD_TITLE_NAME).is_some(), show, "show {show}: the title bar's community button follows the setting");
-        h.state_mut().run("ui.backstage", json!({"value": true})).unwrap();
-        h.run_steps(2);
-        assert_eq!(h.query_by_label(DISCORD_LINK_NAME).is_some(), show, "show {show}: the File page's link honors the same setting");
-    }
+fn no_community_chat_button_or_link_anywhere() {
+    let mut h = harness(app());
+    h.run_steps(2);
+    assert!(h.query_by_label("Search commands and help").is_some(), "the title bar is drawn");
+    assert!(h.query_by_label_contains("Discord").is_none(), "no Discord control in the editor window");
+    assert!(h.state_mut().run("ui.discord", json!({})).is_err(), "no command opens a community chat");
+    h.state_mut().run("ui.backstage", json!({"value": true})).unwrap();
+    h.run_steps(2);
+    assert!(h.query_by_label("About").is_some(), "the File page's menu is drawn");
+    assert!(h.query_by_label_contains("Discord").is_none(), "no Discord link on the File page");
 }
 
 /// #766: started with nothing to open, the app shows File › Home (the Start screen) as Word
@@ -329,7 +324,7 @@ fn start_screen_shows_file_home_and_esc_leaves_no_document() {
     for id in ["format.bold", "text.insert", "file.save", "file.saveAs", "file.print", "edit.paste", "insert.table", "ui.print"] {
         assert!(!enabled(&ctx, id), "{id} is off with no document");
     }
-    for id in ["file.new", "file.open", "ui.backstage", "ui.tab", "ui.discord", "file.options", "ui.theme", "ui.statusCount"] {
+    for id in ["file.new", "file.open", "ui.backstage", "ui.tab", "file.options", "ui.theme", "ui.statusCount"] {
         assert!(enabled(&ctx, id), "{id} works with no document");
     }
     assert!(!crate::chrome::qat_enabled(&ctx, a, "file.save"));

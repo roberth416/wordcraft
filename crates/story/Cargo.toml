@@ -1,0 +1,16 @@
+[package]
+name = "wordcraft-story"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Story tools for the private build: corkboard, character and world notes kept in the document, writing goals and streaks"
+
+[lints]
+workspace = true
+
+[dependencies]
+wordcraft-doc = { workspace = true }
+wordcraft-engine = { workspace = true }
+wordcraft-control-key = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }

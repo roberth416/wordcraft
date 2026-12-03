@@ -1,0 +1,17 @@
+[package]
+name = "wordcraft-history"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Version history for the private build: snapshots on save, timeline, side-by-side compare, restore"
+
+[lints]
+workspace = true
+
+[dependencies]
+wordcraft-doc = { workspace = true }
+wordcraft-docx = { workspace = true }
+wordcraft-engine = { workspace = true }
+wordcraft-control-key = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }

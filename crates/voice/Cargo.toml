@@ -1,0 +1,18 @@
+[package]
+name = "wordcraft-voice"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Voice profiles for the private build: learn from accepting, rejecting and editing AI changes"
+
+[lints]
+workspace = true
+
+[dependencies]
+wordcraft-engine = { workspace = true }
+wordcraft-control-key = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+wordcraft-doc = { workspace = true }

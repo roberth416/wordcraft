@@ -84,6 +84,18 @@ pub(super) fn design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 .show(ui);
         });
     });
+    // Private build: brand kits, smart templates and signatures, in the Brand pane (`brand_ui`).
+    row.group(RibbonGroup::new("design.brand", crate::tl!("Brand"), IconId::new("themes").into()), |ui| {
+        for (section, label, icon) in
+            [("kits", "Brand\nKits", "themes"), ("templates", "Smart\nTemplates", "colors"), ("sign", "Sign &\nLock", "pageBorders")]
+        {
+            Button::command(CommandRef::with_params("ui.brand", json!({"section": section})))
+                .label(crate::tl!(label))
+                .icon(IconId::new(icon))
+                .arrangement(Arrangement::Stacked)
+                .show(ui);
+        }
+    });
     row.group(RibbonGroup::new("Page Background", crate::tl!("Page Background"), IconId::new("pageColor").into()), |ui| {
         menu_button(
             ui,

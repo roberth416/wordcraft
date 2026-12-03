@@ -25,7 +25,9 @@ impl Default for Runtime {
     fn default() -> Self {
         Self {
             #[cfg(not(target_arch = "wasm32"))]
-            updater: Updater::new(&crate::UPDATE_APP, env!("CARGO_PKG_VERSION")).with_translator(translate),
+            // Private build: the updater's source never opens a connection, so no check (at start
+            // or from Help ▸ Check for Updates) tells anyone that this copy is running.
+            updater: Updater::new(&crate::UPDATE_APP, env!("CARGO_PKG_VERSION")).with_translator(translate).with_source(private_check()),
             #[cfg(not(target_arch = "wasm32"))]
             startup_check: false,
             #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -96,6 +98,17 @@ impl WordApp {
 #[cfg(not(target_arch = "wasm32"))]
 fn refused_check() -> craft::update::updater::CheckSource {
     let why = tl!("Updates are off in this window: WordCraft was started with another program's AppImage settings. Start WordCraft from its own menu entry to update it.")
+        .to_string();
+    std::sync::Arc::new(move || Err(why.clone().into()))
+}
+
+/// The private build's check: it never contacts GitHub or any other server, and says so. Updating
+/// is done by hand, by building or downloading a newer copy. English only, like the Launcher's
+/// reason below: it is not one of the stable catalogs' strings.
+#[cfg(not(target_arch = "wasm32"))]
+fn private_check() -> craft::update::updater::CheckSource {
+    let why = "Automatic update checks are turned off in this private build of WordCraft, so it never contacts an update server. \
+               To update, install a newer build yourself."
         .to_string();
     std::sync::Arc::new(move || Err(why.clone().into()))
 }

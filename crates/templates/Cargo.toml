@@ -1,0 +1,21 @@
+[package]
+name = "wordcraft-templates"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Smart templates for the private build: {{placeholders}} and mail-merge data from CSV, Google Sheets, Shopify or QuickBooks"
+
+[lints]
+workspace = true
+
+[dependencies]
+wordcraft-doc = { workspace = true }
+wordcraft-engine = { workspace = true }
+wordcraft-control-key = { workspace = true }
+wordcraft-secrets = { path = "../secrets" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# The online sources (Google Sheets, Shopify, QuickBooks), only when the user loads data.
+ureq = "3"
